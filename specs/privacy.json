@@ -136,11 +136,17 @@
       "evidence": "results/privacy/ erasure file with a file-level check"
     }
   ],
+  "repo_setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js privacy ../privacy-project\ncd ../privacy-project && git init"
+  },
   "getting_started": [
     {
       "step": 1,
       "text": "Install the tools and Presidio's default spaCy model (about 400 MB; en_core_web_sm is a faster, less accurate option).",
-      "code": "uv init privacy-lab && cd privacy-lab\nuv add presidio-analyzer presidio-anonymizer faker duckdb \"pyiceberg[sql-sqlite,pyarrow]\"\nuv run python -m spacy download en_core_web_lg"
+      "code": "uv init\nuv add presidio-analyzer presidio-anonymizer faker duckdb \"pyiceberg[sql-sqlite,pyarrow]\"\nuv run python -m spacy download en_core_web_lg"
     },
     {
       "step": 2,

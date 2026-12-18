@@ -20,6 +20,7 @@ for (const p of P) {
       rubric: { not_started: "None of this goal's own evidence exists in the repo.", partial: e.g[k][1], met: e.g[k][2], exceeded: e.g[k][3] } })),
     milestones: g.phases.map((x, k) => ({ id: `M${k + 1}`, title: x[0], description: x[1], finished_when: e.m[k] })),
     done_when: g.done.map((t, k) => ({ id: `D${k + 1}`, text: t, needs_real_run: e.r.includes(`D${k + 1}`), evidence: e.d[k] })),
+    repo_setup: { text: CONV.setup.text, download: CONV.setup.download, script: CONV.setup.script, code: CONV.setup.code.replaceAll("<id>", p.id) },
     getting_started: g.start.map(([text, code], k) => ({ step: k + 1, text, code: code || null })),
     reading: Object.entries(g.read).flatMap(([grp, l]) => l.map(([title, url, note]) => ({ title, url, note, group: groups[grp], covers: e.t[url] || [] }))),
     pitfalls: e.p.map(([pitfall, symptom]) => symptom.startsWith("Runtime only: ") ? { pitfall, symptom_at_runtime: symptom.slice(14) } : { pitfall, symptom_in_code: symptom }),
@@ -40,7 +41,7 @@ fs.writeFileSync(path.join(out, "index.json"), JSON.stringify({ spec_version: SP
 fs.writeFileSync(path.join(out, "conventions.json"), JSON.stringify({ spec_version: SPEC_VERSION, ...CONV,
   layout: CONV.layout.map(([p, d]) => ({ path: p, purpose: d })), levels: CONV.levels.map(([l, d]) => ({ level: l, meaning: d })) }, null, 2) + "\n");
 fs.writeFileSync(path.join(out, "conventions.md"), [
-  `# Repo conventions (spec ${SPEC_VERSION})`, "", "## Layout", "", "| Path | Purpose |", "|---|---|",
+  `# Repo conventions (spec ${SPEC_VERSION})`, "", "## Set up a repo", "", CONV.setup.text, "", CONV.setup.download, "", CONV.setup.script, "", "```bash", CONV.setup.code, "```", "", "## Layout", "", "| Path | Purpose |", "|---|---|",
   ...CONV.layout.map(([p, d]) => `| \`${p}\` | ${d} |`), "", "## Results files", "", CONV.result_header, "", ...CONV.results_rules.map((r, i) => `${i + 1}. ${r}`), "", "Example `.meta.json`:", "", "```json", CONV.meta_example, "```", "",
   "## Run logs (results/runs/)", "", ...CONV.runlog_rules.map((r, i) => `${i + 1}. ${r}`), "", "Template:", "", "````markdown", CONV.runlog_template, "````", "",
   "## Evidence levels", "", ...CONV.levels.map(([l, d]) => `- **${l}**: ${d}`), "", "## Rating rules", "", ...CONV.rubric_rules.map(r => `- ${r}`), "",
@@ -55,7 +56,7 @@ function toMd(s) {
   for (const g of s.goals) L.push(`### ${g.id}. ${g.text}${g.needs_real_run ? " (needs a real run)" : ""}`, "", `- **Evidence:** ${g.evidence}`, `- **Partial:** ${g.rubric.partial}`, `- **Met:** ${g.rubric.met}`, `- **Exceeded:** ${g.rubric.exceeded}`, "");
   L.push("## Learning goals", "", ...s.learning_goals.map(x => `- ${x}`), "", "## Milestones", "");
   for (const m of s.milestones) L.push(`### ${m.id}. ${m.title}`, "", m.description, "", `**Finished when:** ${m.finished_when}`, "");
-  L.push("## Getting started", "");
+  L.push("## Getting started", "", `**Set up the repo.** ${s.repo_setup.text}`, "", s.repo_setup.download, "", s.repo_setup.script, "", "```bash", s.repo_setup.code, "```", "");
   for (const st of s.getting_started) { L.push(`${st.step}. ${st.text}`); if (st.code) L.push("", "```", st.code, "```"); L.push(""); }
   L.push(`**Stretch:** ${s.stretch}`, "", "## Done when", "", ...s.done_when.map(d => `- **${d.id}.** ${d.text}${d.needs_real_run ? " _(needs a real run)_" : ""}  \n  _Evidence:_ ${d.evidence}`), "",
     "## Pitfalls and misconceptions", "", ...s.pitfalls.map(x => `- **${x.pitfall}.** ${x.symptom_in_code ? "Symptom in code: " + x.symptom_in_code : "Symptom at runtime: " + x.symptom_at_runtime}`), "",

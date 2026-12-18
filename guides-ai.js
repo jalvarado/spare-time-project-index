@@ -20,7 +20,7 @@ rag: {
  start: [
   ["Install Ollama, then pull a chat model and an embedding model. Model names here are examples; any current 7–9B instruct model from the Ollama library works.", `ollama pull llama3.1:8b
 ollama pull nomic-embed-text`],
-  ["Create the project with uv (or plain pip and a venv).", `uv init rag-notes && cd rag-notes
+  ["Create the project with uv (or plain pip and a venv).", `uv init
 uv add lancedb ollama pyarrow fastapi uvicorn pypdf`],
   ["Embed and store a first batch of chunks.", `import lancedb, ollama, pathlib
 
@@ -78,7 +78,7 @@ evals: {
   ["Compare", "Run the suite across models and prompts; chart accuracy against cost per 1,000 calls."]
  ],
  start: [
-  ["Create the project and install DeepEval with pytest.", `uv init my-evals && cd my-evals
+  ["Create the project and install DeepEval with pytest.", `uv init
 uv add deepeval pytest ollama`],
   ["Pull a judge model. A local one through Ollama costs nothing; a stronger hosted judge usually agrees with your own grading more often. The test file passes the judge to each metric explicitly, so it also works in CI without extra setup.", `ollama pull llama3.1:8b`],
   ["Keep the cases in cases.csv under version control.", `ticket,expected
@@ -154,7 +154,7 @@ mcp: {
   ["Remote", "Optional: Streamable HTTP transport, OAuth and a deploy to a small VPS."]
  ],
  start: [
-  ["Create a project with the official Python SDK (version 2; v1 code that imports FastMCP needs the migration guide).", `uv init notes-mcp && cd notes-mcp
+  ["Create a project with the official Python SDK (version 2; v1 code that imports FastMCP needs the migration guide).", `uv init
 uv add "mcp[cli]"`],
   ["Write server.py with MCPServer.", `from mcp.server.mcpserver import MCPServer
 import pathlib
@@ -216,7 +216,7 @@ agent: {
  ],
  start: [
   ["Read Building effective agents first; it will stop you over-engineering.", null],
-  ["Set up the project and a search backend (SearXNG locally, or a search API key).", `uv init research-agent && cd research-agent
+  ["Set up the project and a search backend (SearXNG locally, or a search API key).", `uv init
 uv add anthropic langgraph langgraph-checkpoint-sqlite httpx trafilatura
 docker run -d -p 8888:8080 searxng/searxng`],
   ["SearXNG only returns HTML by default. Enable JSON in its settings.yml (search → formats: [html, json]) and restart, so the agent can call /search?q=...&format=json.", null],
@@ -270,7 +270,7 @@ extract: {
   ["Load", "Write to DuckDB; query spending by month and merchant."]
  ],
  start: [
-  ["Install the tools and a vision-capable model.", `uv init extract && cd extract
+  ["Install the tools and a vision-capable model.", `uv init
 uv add docling pydantic ollama duckdb
 ollama pull qwen2.5vl:7b
 ollama pull llama3.1:8b`],

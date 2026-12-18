@@ -121,6 +121,12 @@
       "evidence": "results/runs/ versioning record"
     }
   ],
+  "repo_setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js temporal ../temporal-project\ncd ../temporal-project && git init"
+  },
   "getting_started": [
     {
       "step": 1,
@@ -130,7 +136,7 @@
     {
       "step": 2,
       "text": "Install the Python SDK (or Go, Java, TypeScript, .NET).",
-      "code": "uv init fulfilment && cd fulfilment\nuv add temporalio"
+      "code": "uv init\nuv add temporalio"
     },
     {
       "step": 3,

@@ -82,6 +82,17 @@ Script a scenario, run it, write a short post-incident review.
 
 ## Getting started
 
+**Set up the repo.** Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.
+
+Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.
+
+Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:
+
+```bash
+node tools/new-project.js chaos ../chaos-project
+cd ../chaos-project && git init
+```
+
 1. Write a k6 script with stages and thresholds.
 
 ```

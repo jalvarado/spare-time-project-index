@@ -82,10 +82,21 @@ Run the suite across models and prompts; chart accuracy against cost per 1,000 c
 
 ## Getting started
 
+**Set up the repo.** Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.
+
+Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.
+
+Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:
+
+```bash
+node tools/new-project.js evals ../evals-project
+cd ../evals-project && git init
+```
+
 1. Create the project and install DeepEval with pytest.
 
 ```
-uv init my-evals && cd my-evals
+uv init
 uv add deepeval pytest ollama
 ```
 

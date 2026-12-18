@@ -69,7 +69,7 @@ search: {
   ["Write up", "A results table, cost and latency, and what you'll use in the RAG project."]
  ],
  start: [
-  ["Install the libraries.", `uv init ir-bench && cd ir-bench
+  ["Install the libraries.", `uv init
 uv add beir sentence-transformers bm25s ranx`],
   ["Download a dataset with BEIR's helper and load it.", `from beir import util
 from beir.datasets.data_loader import GenericDataLoader
@@ -118,7 +118,7 @@ mlops: {
   ["Close the loop", "Retrain on drift and promote only if the new model beats the old one on a holdout."]
  ],
  start: [
-  ["Install the stack.", `uv init churn && cd churn
+  ["Install the stack.", `uv init
 uv add mlflow feast lightgbm scikit-learn pandas evidently fastapi uvicorn`],
   ["Start the MLflow UI in its own terminal (it keeps running).", `uv run mlflow ui --port 5001`],
   ["In a second terminal, create a Feast repo and register its example features.", `uv run feast init features && cd features/feature_repo && uv run feast apply`],

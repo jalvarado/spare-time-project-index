@@ -1,11 +1,19 @@
 // Shared repo conventions and runtime-evidence rules for every project.
 window.CONV = {
  version: "1.2",
+ setup: {
+  text: "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+  download: "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+  script: "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+  code: "node tools/new-project.js <id> ../<id>-project\ncd ../<id>-project && git init"
+ },
  layout: [
   ["project.yaml", "Project id file at the repo root. Fields: id (the project id from this index, e.g. rag), title, spec_version (the spec this repo follows), started (date), current_milestone (M1–M5), status (active, paused, done)."],
   ["README.md", "Sections, in order: Overview, Architecture (a diagram or C4 view), How to run, Results (numbers, each linked to a file in results/), What I'd change."],
   ["docs/stack.md", "Record of tool choices: one row per tool with name, version, what it's used for, alternatives considered and why this one. Update it when a tool is added or swapped."],
   ["docs/adr/NNNN-short-title.md", "Architecture decision records, numbered from 0001: context, decision, consequences, status. One per significant decision; never rewrite an accepted ADR, supersede it."],
+  ["docs/spec/", "The project's spec and these conventions, copied in when the repo was set up, so the work can be checked against the version it started from."],
+  ["docs/templates/", "Blank ADR, run log and .meta.json to copy when you write a real one. Templates never count as evidence."],
   ["docs/", "Other project documents a guide names (threat-model.md, slo.md, compare.md, recommendation.md, postmortems/DATE.md) live directly under docs/."],
   ["results/", "Outputs from real runs only, grouped by topic (results/retrieval/, results/load/ and so on), named YYYY-MM-DD-what.ext. results/README.md indexes every file. See “Results files” below."],
   ["results/runs/", "One run log per run, drill or CI excerpt (YYYY-MM-DD-what.md, with raw .log files next to it when output is long). See “Run logs” below."],

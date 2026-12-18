@@ -124,6 +124,12 @@
       "evidence": "results/ingest/DATE-incremental.json showing a one-note re-index in under 10% of the full rebuild time; change detection (hash or mtime) in the ingest code"
     }
   ],
+  "repo_setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js rag ../rag-project\ncd ../rag-project && git init"
+  },
   "getting_started": [
     {
       "step": 1,
@@ -133,7 +139,7 @@
     {
       "step": 2,
       "text": "Create the project with uv (or plain pip and a venv).",
-      "code": "uv init rag-notes && cd rag-notes\nuv add lancedb ollama pyarrow fastapi uvicorn pypdf"
+      "code": "uv init\nuv add lancedb ollama pyarrow fastapi uvicorn pypdf"
     },
     {
       "step": 3,

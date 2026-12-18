@@ -82,10 +82,21 @@ can-i-deploy in CI, plus breaking-change diffs on OpenAPI (oasdiff) and AsyncAPI
 
 ## Getting started
 
+**Set up the repo.** Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.
+
+Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.
+
+Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:
+
+```bash
+node tools/new-project.js contracts ../contracts-project
+cd ../contracts-project && git init
+```
+
 1. Install the tools (pact-python 3 and later have a new API; older tutorials won't match).
 
 ```
-uv init contracts && cd contracts
+uv init
 uv add --dev pact-python pytest requests schemathesis
 uv add fastapi uvicorn
 ```

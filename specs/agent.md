@@ -89,12 +89,23 @@ Interrupt before the final write; approve, edit or reject.
 
 ## Getting started
 
+**Set up the repo.** Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.
+
+Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.
+
+Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:
+
+```bash
+node tools/new-project.js agent ../agent-project
+cd ../agent-project && git init
+```
+
 1. Read Building effective agents first; it will stop you over-engineering.
 
 2. Set up the project and a search backend (SearXNG locally, or a search API key).
 
 ```
-uv init research-agent && cd research-agent
+uv init
 uv add anthropic langgraph langgraph-checkpoint-sqlite httpx trafilatura
 docker run -d -p 8888:8080 searxng/searxng
 ```

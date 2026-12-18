@@ -89,10 +89,21 @@ Build an aggregated, generalized extract and check k-anonymity on quasi-identifi
 
 ## Getting started
 
+**Set up the repo.** Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.
+
+Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.
+
+Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:
+
+```bash
+node tools/new-project.js privacy ../privacy-project
+cd ../privacy-project && git init
+```
+
 1. Install the tools and Presidio's default spaCy model (about 400 MB; en_core_web_sm is a faster, less accurate option).
 
 ```
-uv init privacy-lab && cd privacy-lab
+uv init
 uv add presidio-analyzer presidio-anonymizer faker duckdb "pyiceberg[sql-sqlite,pyarrow]"
 uv run python -m spacy download en_core_web_lg
 ```

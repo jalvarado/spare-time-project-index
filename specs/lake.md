@@ -82,17 +82,28 @@ Add a column, change partitioning from month to day, roll back a bad write with 
 
 ## Getting started
 
+**Set up the repo.** Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.
+
+Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.
+
+Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:
+
+```bash
+node tools/new-project.js lake ../lake-project
+cd ../lake-project && git init
+```
+
 1. Download a month of trips (about 50 MB).
 
 ```
-mkdir -p raw && curl -L -o raw/yellow_2024-01.parquet \
+mkdir -p data/raw && curl -L -o data/raw/yellow_2024-01.parquet \
   https://d37ci6vzurbjkk.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet
 ```
 
 2. Install PyIceberg with the SQLite catalog, plus DuckDB.
 
 ```
-uv init lakehouse && cd lakehouse
+uv init
 uv add "pyiceberg[sql-sqlite,pyarrow]" duckdb
 ```
 
@@ -107,7 +118,7 @@ os.makedirs("warehouse", exist_ok=True)
 cat = SqlCatalog("local", uri="sqlite:///warehouse/catalog.db",
                  warehouse=f"file://{os.path.abspath('warehouse')}")
 cat.create_namespace_if_not_exists("nyc")
-df = pq.read_table("raw/yellow_2024-01.parquet")
+df = pq.read_table("data/raw/yellow_2024-01.parquet")
 tbl = cat.create_table_if_not_exists("nyc.trips", schema=df.schema)
 tbl.append(df)
 print(tbl.inspect.snapshots())
@@ -118,7 +129,7 @@ print(tbl.inspect.snapshots())
 ```
 INSTALL ducklake;
 ATTACH 'ducklake:meta.ducklake' AS lake (DATA_PATH 'lake_data/');
-CREATE TABLE lake.trips AS SELECT * FROM 'raw/*.parquet';
+CREATE TABLE lake.trips AS SELECT * FROM 'data/raw/*.parquet';
 SELECT * FROM lake.snapshots();
 ```
 
@@ -138,7 +149,7 @@ SELECT * FROM lake.snapshots();
 - **Nanosecond timestamps.** Symptom in code: UnsupportedPyArrowTypeException on timestamp[ns] during append
 - **Many tiny files.** Symptom in code: One small append per day, slow scans and no compaction
 - **Relative warehouse paths.** Symptom in code: warehouse=file://warehouse without an absolute path; other directories can't find the files
-- **Data committed to Git.** Symptom in code: raw/*.parquet tracked instead of ignored with a download script
+- **Data committed to Git.** Symptom in code: data/raw/*.parquet tracked instead of ignored with a download script
 
 ## Check your understanding
 

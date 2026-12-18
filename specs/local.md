@@ -82,6 +82,17 @@ Rebuild the core with ElectricSQL or PowerSync over Postgres; write up the trade
 
 ## Getting started
 
+**Set up the repo.** Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.
+
+Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.
+
+Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:
+
+```bash
+node tools/new-project.js local ../local-project
+cd ../local-project && git init
+```
+
 1. Create a React app and add Automerge Repo. Pin the 2.5 line: npm's latest tag currently points at an alpha.
 
 ```

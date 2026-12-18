@@ -123,11 +123,17 @@
       "evidence": "Link to the RAG project's docs/stack.md entry or commit (not applicable until the RAG project exists)"
     }
   ],
+  "repo_setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js search ../search-project\ncd ../search-project && git init"
+  },
   "getting_started": [
     {
       "step": 1,
       "text": "Install the libraries.",
-      "code": "uv init ir-bench && cd ir-bench\nuv add beir sentence-transformers bm25s ranx"
+      "code": "uv init\nuv add beir sentence-transformers bm25s ranx"
     },
     {
       "step": 2,

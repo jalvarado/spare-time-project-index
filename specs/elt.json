@@ -124,11 +124,17 @@
       "evidence": "results/runs/DATE-backfill.log for a month of partitions"
     }
   ],
+  "repo_setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js elt ../elt-project\ncd ../elt-project && git init"
+  },
   "getting_started": [
     {
       "step": 1,
       "text": "Install the tools.",
-      "code": "uv init weather-pipeline && cd weather-pipeline\nuv add \"dlt[duckdb]\" dbt-duckdb dagster dagster-webserver dagster-dbt dagster-dlt"
+      "code": "uv init\nuv add \"dlt[duckdb]\" dbt-duckdb dagster dagster-webserver dagster-dbt dagster-dlt"
     },
     {
       "step": 2,

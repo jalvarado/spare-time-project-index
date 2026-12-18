@@ -144,6 +144,9 @@ aside h3:first-of-type{margin-top:0}
 .conv{border-top:1px solid var(--line)}
 .cgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
 @media(max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+.dl{background:var(--hd);color:#fff;border:1px solid transparent;font-weight:600}:root[data-theme=dark] .dl{background:var(--lime);color:var(--hd)}
+.setup{margin-bottom:24px}#g-start>p,.csetup p{overflow-wrap:anywhere}
+.csetup{margin-bottom:clamp(20px,3vw,32px)}.csetup h3{font-size:18px;margin:0 0 10px}.csetup p{font-size:15px;max-width:80ch}
 .cgrid h3{font-size:18px;margin:0 0 10px}.cgrid h3:not(:first-child){margin-top:22px}
 .ctab{width:100%;border-collapse:collapse;font-size:14px}.ctab th,.ctab td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
 .ctab code{overflow-wrap:anywhere}@media(min-width:601px){.ctab td:first-child{white-space:nowrap}}
@@ -206,9 +209,10 @@ aside h3:first-of-type{margin-top:0}
   <p class="s">Every project repo uses the same layout, so progress can be checked the same way everywhere. The rubric on each guide points at these paths.</p>
  </div>
 </section>
-<nav class="toc scroll band" style="padding-block:10px" aria-label="Sections" id="ctoc"><a href="#conventions" data-s="c-layout">Layout</a><a href="#conventions" data-s="c-levels">Evidence levels</a><a href="#conventions" data-s="c-rating">Rating rules</a><a href="#conventions" data-s="c-runtime">When a run isn't possible</a><a href="#conventions" data-s="c-results">Results files</a><a href="#conventions" data-s="c-runlogs">Run logs</a></nav>
+<nav class="toc scroll band" style="padding-block:10px" aria-label="Sections" id="ctoc"><a href="#conventions" data-s="c-setup">Set up a repo</a><a href="#conventions" data-s="c-layout">Layout</a><a href="#conventions" data-s="c-levels">Evidence levels</a><a href="#conventions" data-s="c-rating">Rating rules</a><a href="#conventions" data-s="c-runtime">When a run isn't possible</a><a href="#conventions" data-s="c-results">Results files</a><a href="#conventions" data-s="c-runlogs">Run logs</a></nav>
 <section class="band conv">
  <div class="in">
+  <div class="csetup"><h3 id="c-setup">Set up a repo</h3><p id="csetup"></p><p id="csetupd"></p><p id="csetups"></p><div class="code"><pre id="csetupc"></pre></div></div>
   <div class="cgrid"><div><h3 id="c-layout">Layout</h3><table class="ctab stack"><thead><tr><th>Path</th><th>What goes there</th></tr></thead><tbody id="clayout"></tbody></table></div>
   <div><h3 id="c-levels">Evidence levels</h3><ul class="clev" id="clevels"></ul><p class="note" id="cheader"></p>
   <h3 id="c-rating">Rating rules</h3><ul class="crules" id="crate"></ul>
@@ -240,6 +244,7 @@ aside h3:first-of-type{margin-top:0}
 <script src="guides-arch.js"></script>
 <script src="guides-gaps.js"></script>
 <script src="conventions.js"></script>
+<script src="scaffold.js"></script>
 <script src="evals-ai.js"></script>
 <script src="evals-ml.js"></script>
 <script src="evals-data.js"></script>
@@ -459,6 +464,7 @@ $("lvl").addEventListener("change",e=>{st.lvl=e.target.value;render()});
 $("free").addEventListener("change",e=>{st.free=e.target.checked;render()});
 const G=window.G||{};
 const pathOf=id=>PATHS.find(x=>x.s.includes(id));
+const setupCode=id=>window.CONV.setup.code.replaceAll("<id>",id);
 const guide=p=>{const g=G[p.id],A=AREAS[p.a],e=(window.E||{})[p.id]||{g:[],d:[],m:[],t:{},p:[],q:[]},C=window.CONV||{};const mtag=t=>{const m=/^M(\d)$/.exec(t);return m&&g.phases[m[1]-1]?`<span class="tg m" title="${esc(g.phases[m[1]-1][0])}">${t} ${esc(g.phases[m[1]-1][0])}</span>`:`<span class="tg">${esc(t)}</span>`};if(!g)return "<p class='band'>Guide not found.</p>";
  const R=g.read,grp=[["Start here",R.start],["Go deeper",R.deep],["Tools and docs",R.docs]].filter(x=>x[1]&&x[1].length);
  const i=P.indexOf(p),prev=P[i-1],next=P[i+1],pa=pathOf(p.id);
@@ -475,7 +481,7 @@ const guide=p=>{const g=G[p.id],A=AREAS[p.a],e=(window.E||{})[p.id]||{g:[],d:[],
  <section id="g-goals"><h2>Goals and rubric</h2><p class="note">${esc(C.rubric_note||"")} <a href="#conventions">Open the repo conventions</a>.</p>${g.goals.map((x,k)=>{const r=e.g[k]||[];return `<div class="goal"><h3><span>G${k+1}</span> ${esc(x)}${(e.r||[]).includes("G"+(k+1))?` <i class="nr">needs a real run</i>`:""}</h3>${r[0]?`<p class="ev"><b>Evidence:</b> ${esc(r[0])}</p><div class="rub"><div><b>Partial</b>${esc(r[1])}</div><div><b>Met</b>${esc(r[2])}</div><div class="ex"><b>Exceeded</b>${esc(r[3])}</div></div>`:""}</div>`}).join("")}
   <h2 style="font-size:19px;margin-top:22px">Learning goals</h2><ul class="goals">${p.g.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>
  <section id="g-ms"><h2>Milestones</h2><ol class="steps">${g.phases.map((x,k)=>`<li data-n="${k+1}"><b>M${k+1} ${esc(x[0])}</b><p>${esc(x[1])}</p>${e.m[k]?`<p class="fw"><b>Finished when:</b> ${esc(e.m[k])}</p>`:""}</li>`).join("")}</ol></section>
- <section id="g-start"><h2>Getting started</h2><ol class="steps">${g.start.map((x,k)=>`<li data-n="${k+1}"><p class="cmd">${esc(x[0])}</p>${x[1]?`<div class="code"><button type="button" data-c="${k}">Copy</button><pre><code>${esc(x[1])}</code></pre></div>`:""}</li>`).join("")}</ol>
+ <section id="g-start"><h2>Getting started</h2>${C.setup?`<h3>Set up the repo</h3><p>${esc(C.setup.text)}</p><p><button type="button" class="dl" data-zip="${p.id}">Download starter files</button></p><p class="note">Unzip <b>${p.id}-project.zip</b> and run <code>git init</code> inside the new folder. A few files, such as .gitignore, are hidden by default in some file managers.</p><p class="note">${esc(C.setup.script)}</p><div class="code setup"><button type="button" data-c="setup">Copy</button><pre><code>${esc(setupCode(p.id))}</code></pre></div>`:""}<ol class="steps">${g.start.map((x,k)=>`<li data-n="${k+1}"><p class="cmd">${esc(x[0])}</p>${x[1]?`<div class="code"><button type="button" data-c="${k}">Copy</button><pre><code>${esc(x[1])}</code></pre></div>`:""}</li>`).join("")}</ol>
   <p class="st"><b>Stretch:</b> ${esc(p.x)}</p></section>
  <section id="g-pit"><h2>Pitfalls and misconceptions</h2><ul class="pit">${e.p.map(x=>`<li><b>${esc(x[0])}</b><span>${x[1].startsWith("Runtime only: ")?"Symptom at runtime: "+esc(x[1].slice(14)):"Symptom in code: "+esc(x[1])}</span></li>`).join("")}</ul></section>
  <section id="g-q"><h2>Check your understanding</h2><ol class="qs">${e.q.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></section>
@@ -492,7 +498,7 @@ const route=()=>{const id=location.hash.slice(1),p=byId[id];
  if(id==="conventions"){document.body.classList.remove("g");document.body.classList.add("c");document.title="Repo conventions · Spare-time project index";window.scrollTo(0,0);return}
  const wasC=document.body.classList.contains("c");document.body.classList.remove("c");
  if(p){document.body.classList.add("g");$("guide").innerHTML=guide(p);document.title=p.t+" · Spare-time project index";last=id;window.scrollTo(0,0);
-  $("guide").querySelectorAll(".code button").forEach(b=>b.addEventListener("click",()=>{const k=+b.dataset.c;const t=G[id].start[k][1];
+  $("guide").querySelectorAll(".code button").forEach(b=>b.addEventListener("click",()=>{const k=b.dataset.c;const t=k==="setup"?setupCode(id):G[id].start[+k][1];
    (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)}).catch(()=>{b.textContent="Select and copy";})}));
   $("guide").querySelectorAll(".toc a").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const el=$(a.dataset.s);if(el)el.scrollIntoView({block:"start"})}));
  }else{const was=wasC||document.body.classList.contains("g");document.body.classList.remove("g");document.title="Spare-time project index";
@@ -501,9 +507,16 @@ addEventListener("hashchange",route);
 $("back").addEventListener("click",e=>{e.preventDefault();history.pushState(null,"",location.pathname+location.search);route()});
 
 addEventListener("claude:export",e=>e.detail.setRows("#list",P.map(p=>({Project:p.t,Area:AREAS[p.a].n,Level:p.l,Time:p.w,Cost:p.cs,Summary:p.s,Technologies:p.tech.join(", "),"Learning goals":p.g.join("; "),Stretch:p.x,"Pitfalls":((window.E||{})[p.id]?.p||[]).map(x=>x[0]+" (symptom: "+x[1]+")").join("; "),"Questions":((window.E||{})[p.id]?.q||[]).join(" | "),"Spec":"specs/"+p.id+".json","Why":G[p.id]?.why||"","Goals":(G[p.id]?.goals||[]).join("; "),"Milestones":(G[p.id]?.phases||[]).map(x=>x[0]+": "+x[1]).join(" | "),"Getting started":(G[p.id]?.start||[]).map(x=>x[0]+(x[1]?"\n"+x[1]:"")).join("\n\n"),"Reading":Object.values(G[p.id]?.read||{}).flat().map(r=>r[0]+" <"+r[1]+">").join("; "),"Done when":(G[p.id]?.done||[]).join("; ")}))));
-{const C=window.CONV;if(C){$("clayout").innerHTML=C.layout.map(([a,b])=>`<tr><td><code>${esc(a)}</code></td><td>${esc(b)}</td></tr>`).join("");$("clevels").innerHTML=C.levels.map(([a,b])=>`<li><b>${esc(a)}</b> ${esc(b)}</li>`).join("");$("cheader").textContent=C.result_header;$("crules").innerHTML=C.runtime_rules.map(x=>`<li>${esc(x)}</li>`).join("");$("cresults").innerHTML=(C.results_rules||[]).map(x=>`<li>${esc(x)}</li>`).join("");$("crunlog").innerHTML=(C.runlog_rules||[]).map(x=>`<li>${esc(x)}</li>`).join("");$("cmeta").textContent=C.meta_example||"";$("crunt").textContent=C.runlog_template||"";$("crate").innerHTML=(C.rubric_rules||[]).map(x=>`<li>${esc(x)}</li>`).join("")}}
+{const C=window.CONV;if(C){$("csetup").textContent=C.setup.text;$("csetupd").textContent=C.setup.download;$("csetups").textContent=C.setup.script;$("csetupc").textContent=C.setup.code;$("clayout").innerHTML=C.layout.map(([a,b])=>`<tr><td><code>${esc(a)}</code></td><td>${esc(b)}</td></tr>`).join("");$("clevels").innerHTML=C.levels.map(([a,b])=>`<li><b>${esc(a)}</b> ${esc(b)}</li>`).join("");$("cheader").textContent=C.result_header;$("crules").innerHTML=C.runtime_rules.map(x=>`<li>${esc(x)}</li>`).join("");$("cresults").innerHTML=(C.results_rules||[]).map(x=>`<li>${esc(x)}</li>`).join("");$("crunlog").innerHTML=(C.runlog_rules||[]).map(x=>`<li>${esc(x)}</li>`).join("");$("cmeta").textContent=C.meta_example||"";$("crunt").textContent=C.runlog_template||"";$("crate").innerHTML=(C.rubric_rules||[]).map(x=>`<li>${esc(x)}</li>`).join("")}}
 $("ctoc").addEventListener("click",e=>{const a=e.target.closest("a[data-s]");if(!a)return;e.preventDefault();const el=$(a.dataset.s);if(el)el.scrollIntoView({block:"start"})});
 $("guide").addEventListener("click",ev=>{const b=ev.target.closest("button[data-spec]");if(!b)return;fetch(b.dataset.spec).then(r=>r.text()).then(t=>navigator.clipboard.writeText(t)).then(()=>{const o=b.textContent;b.textContent="Copied";setTimeout(()=>b.textContent=o,1500)}).catch(()=>{b.textContent="Open the file instead"})});
+$("guide").addEventListener("click",async ev=>{const b=ev.target.closest("button[data-zip]");if(!b)return;const id=b.dataset.zip,o="Download starter files";b.disabled=true;
+ try{const get=async f=>{const r=await fetch("specs/"+f);if(!r.ok)throw Error(f);return r.text()};
+  const [specJson,specMd,convJson,convMd]=await Promise.all([id+".json",id+".md","conventions.json","conventions.md"].map(get));
+  const files=window.SCAFFOLD.starterFiles({spec:JSON.parse(specJson),conv:JSON.parse(convJson),specMd,convMd,specJson,convJson});
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(window.SCAFFOLD.zip(files,id+"-project"),{type:"application/zip"}));a.download=id+"-project.zip";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);b.textContent="Downloaded"}
+ catch(e){b.textContent="Download failed, try again"}
+ b.disabled=false;setTimeout(()=>b.textContent=o,3000)});
 render();route();
 }
 </script>
