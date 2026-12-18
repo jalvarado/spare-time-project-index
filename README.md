@@ -16,13 +16,15 @@ The site is plain static HTML and JavaScript with no build step, served by GitHu
 | `conventions.js` | Shared repo conventions, results and run-log rules, rating rules and the red-team limit |
 | `specs/` | Machine-readable copy of every project spec (`<id>.json`, `<id>.md`), plus `index.json` and the conventions |
 | `tools/build-specs.js` | Regenerates `specs/` from the page data |
+| `tools/validate.js` | Checks that guides and evaluation data line up (counts, rubrics, run flags, link tags) |
 
 ## Editing
 
 1. Edit the content in `guides-*.js`, `evals-*.js` or `conventions.js`. The project list itself (titles, tags, costs, learning paths) is in `index.html`.
-2. Regenerate the specs so they match:
+2. Check the data and regenerate the specs so they match:
 
    ```bash
+   node tools/validate.js
    node tools/build-specs.js
    ```
 
