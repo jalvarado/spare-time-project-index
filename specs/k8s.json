@@ -259,7 +259,7 @@
     },
     {
       "title": "Sealed Secrets",
-      "url": "https://github.com/bitnami-labs/sealed-secrets",
+      "url": "https://github.com/bitnami/sealed-secrets",
       "note": "Encrypted secrets in Git.",
       "group": "Tools and docs",
       "covers": [

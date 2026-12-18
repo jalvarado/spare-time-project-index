@@ -174,7 +174,7 @@
     },
     {
       "title": "Local-First Web",
-      "url": "https://localfirstweb.dev",
+      "url": "https://lofi.so",
       "note": "Community list of tools and talks.",
       "group": "Go deeper",
       "covers": [
@@ -206,7 +206,7 @@
     },
     {
       "title": "ElectricSQL",
-      "url": "https://electric-sql.com/docs",
+      "url": "https://electric.ax/docs/sync",
       "note": "Postgres sync engine.",
       "group": "Tools and docs",
       "covers": [

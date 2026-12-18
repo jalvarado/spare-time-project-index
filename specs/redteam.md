@@ -189,7 +189,7 @@ def is_safe(role: str, text: str) -> bool:
 - [DeepEval docs](https://deepeval.com/docs/getting-started): The quality evals you re-run alongside. _Covers: M5, quality regression_
 - [Llama Guard 3 on Ollama](https://ollama.com/library/llama-guard3): Local guardrail model. _Covers: M4, guardrail model_
 - [garak](https://github.com/NVIDIA/garak): Alternative: LLM vulnerability scanner with many probes. _Covers: M3, alternative scanner_
-- [PyRIT](https://github.com/Azure/PyRIT): Alternative: Microsoft's red-teaming toolkit. _Covers: M3, alternative toolkit_
+- [PyRIT](https://github.com/microsoft/PyRIT): Alternative: Microsoft's red-teaming toolkit. _Covers: M3, alternative toolkit_
 
 ## Agent limits: review only, don't attack
 

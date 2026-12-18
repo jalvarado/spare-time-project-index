@@ -198,7 +198,7 @@
     },
     {
       "title": "GTFS reference",
-      "url": "https://gtfs.org",
+      "url": "https://gtfs.org/documentation/schedule/reference/",
       "note": "The transit feed format you ingest.",
       "group": "Tools and docs",
       "covers": [

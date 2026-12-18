@@ -130,13 +130,13 @@ npm install @automerge/automerge @automerge/automerge-repo@^2.5 @automerge/autom
 ### Go deeper
 
 - [CRDTs: the hard parts (Martin Kleppmann)](https://martin.kleppmann.com/2020/07/06/crdt-hard-parts-hydra.html): Talk on the edge cases of real CRDTs. _Covers: M3, edge cases_
-- [Local-First Web](https://localfirstweb.dev): Community list of tools and talks. _Covers: M5, tool landscape_
+- [Local-First Web](https://lofi.so): Community list of tools and talks. _Covers: M5, tool landscape_
 
 ### Tools and docs
 
 - [Automerge](https://automerge.org): Docs and tutorial. _Covers: M2, M3, M4, Automerge_
 - [Yjs](https://docs.yjs.dev): Alternative CRDT library. _Covers: M5, alternative CRDT_
-- [ElectricSQL](https://electric-sql.com/docs): Postgres sync engine. _Covers: M5, Postgres sync_
+- [ElectricSQL](https://electric.ax/docs/sync): Postgres sync engine. _Covers: M5, Postgres sync_
 - [PowerSync](https://docs.powersync.com): Postgres to SQLite sync. _Covers: M5, Postgres sync_
 
 Repo conventions: see conventions.md.

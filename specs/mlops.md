@@ -160,6 +160,6 @@ with mlflow.start_run():
 - [Feast](https://docs.feast.dev): Feature store concepts and quickstart. _Covers: M1, M3, feature store, point-in-time joins_
 - [MLflow](https://mlflow.org/docs/latest/): Tracking and model registry. _Covers: M2, tracking, registry_
 - [Evidently](https://github.com/evidentlyai/evidently): Drift and data-quality reports. _Covers: M4, drift_
-- [BentoML](https://docs.bentoml.com): Model serving. _Covers: M3, serving_
+- [BentoML](https://github.com/bentoml/BentoML): Model serving. _Covers: M3, serving_
 
 Repo conventions: see conventions.md.

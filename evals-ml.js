@@ -125,7 +125,7 @@ mlops: {
   "https://docs.feast.dev": ["M1", "M3", "feature store", "point-in-time joins"],
   "https://mlflow.org/docs/latest/": ["M2", "tracking", "registry"],
   "https://github.com/evidentlyai/evidently": ["M4", "drift"],
-  "https://docs.bentoml.com": ["M3", "serving"]
+  "https://github.com/bentoml/BentoML": ["M3", "serving"]
  },
  p: [
   ["Point-in-time leakage", "Training joins the latest feature values rather than values as of each event"],

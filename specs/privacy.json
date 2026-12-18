@@ -226,7 +226,7 @@
     },
     {
       "title": "Microsoft Presidio",
-      "url": "https://microsoft.github.io/presidio/",
+      "url": "https://presidio.dataprivacystack.org/",
       "note": "Analyzer, anonymizer and custom recognizers.",
       "group": "Tools and docs",
       "covers": [
