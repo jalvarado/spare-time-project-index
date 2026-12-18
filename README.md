@@ -28,6 +28,31 @@ The site is plain static HTML and JavaScript with no build step, served by GitHu
 
 3. Commit the content changes and the regenerated `specs/` together.
 
+## Publishing
+
+The site is served by GitHub Pages from the `release` branch, at https://jalvarado.github.io/spare-time-project-index/.
+
+- `main` is where changes go. Pushing to `main` does not change the live site.
+- `release` is what the site serves. Update it only from `main`, never by committing to it directly.
+
+To publish:
+
+1. Make sure `main` has the changes you want live, with `specs/` regenerated (see Editing).
+2. Open a pull request from `main` into `release` and merge it. Or, from a local clone:
+
+   ```bash
+   git fetch origin
+   git push origin origin/main:release
+   ```
+
+   This fast-forwards `release` to `main`. If it's refused as non-fast-forward, someone committed to `release` directly: merge those changes back into `main` first.
+3. Wait a minute or two. The repository's **Actions** tab shows a **pages build and deployment** run; when it finishes, the site is updated.
+4. Open the site, then a project guide and the conventions page, to check they load.
+
+To roll back, point `release` at an earlier commit with a pull request that reverts the change, then let Pages redeploy.
+
+Pages settings live under **Settings → Pages**: source **Deploy from a branch**, branch **release**, folder **/ (root)**. The `.nojekyll` file tells Pages to serve the files exactly as they are.
+
 ## Preview locally
 
 The spec buttons fetch files, so serve the folder rather than opening `index.html` directly:
