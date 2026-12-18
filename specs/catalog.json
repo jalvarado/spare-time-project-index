@@ -1,0 +1,273 @@
+{
+  "spec_version": "1.2",
+  "id": "catalog",
+  "title": "Data catalog with end-to-end lineage",
+  "area": "Data engineering",
+  "level": "Intermediate",
+  "time": "2 weekends",
+  "cost": "$0 (needs ~8 GB RAM)",
+  "cost_band": "free",
+  "summary": "Wire lineage events from your pipelines into a catalog so you can trace any dashboard number back to its source.",
+  "why": "When a number looks wrong, lineage is how you find out why. Wiring lineage into a catalog teaches metadata standards and makes impact analysis a habit.",
+  "technologies": [
+    "OpenLineage",
+    "Marquez",
+    "OpenMetadata",
+    "Dagster",
+    "dbt"
+  ],
+  "learning_goals": [
+    "Metadata models and lineage graphs",
+    "Ownership, glossary and discoverability",
+    "Impact analysis before changes"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Emit OpenLineage events from dbt and Dagster (or Airflow) runs",
+      "needs_real_run": true,
+      "evidence": "dbt-ol run logs; orchestrator lineage config; results/lineage/DATE-events.json sample",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "dbt only",
+        "met": "Events from dbt and the orchestrator",
+        "exceeded": "Custom events from your own scripts with the Python client"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "See column-level lineage from source to dashboard in Marquez or OpenMetadata",
+      "needs_real_run": true,
+      "evidence": "Column-level facets in results/lineage/ events; an export from the lineage API of one column's path",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Table-level lineage only",
+        "met": "Column-level lineage from source to mart",
+        "exceeded": "Lineage through to dashboards"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Add owners, descriptions and glossary terms to key tables",
+      "needs_real_run": false,
+      "evidence": "Owners, descriptions and glossary terms in metadata/*.yml (or dbt meta); optional OpenMetadata export in results/",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "A few descriptions",
+        "met": "Every key table has owner, description and glossary terms",
+        "exceeded": "Ownership checked in CI"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "A CI check that lists downstream assets affected by a pull request",
+      "needs_real_run": true,
+      "evidence": ".github/workflows/ impact job; script querying the lineage API",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Script runs by hand",
+        "met": "Pull requests get a list of affected downstream assets",
+        "exceeded": "Merges blocked for unowned or critical downstream assets"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Run Marquez",
+      "description": "The reference OpenLineage backend with its UI.",
+      "finished_when": "README How to run starts Marquez, and results/lineage/DATE-marquez-api.json (from its API) lists the example namespaces."
+    },
+    {
+      "id": "M2",
+      "title": "Emit from dbt",
+      "description": "Wrap dbt with dbt-ol so each run emits lineage, including column-level facets.",
+      "finished_when": "results/lineage/DATE-events.json holds events from a dbt-ol run, including a columnLineage facet."
+    },
+    {
+      "id": "M3",
+      "title": "Emit from the orchestrator",
+      "description": "Airflow has a maintained OpenLineage provider; for Dagster, check the current state of its OpenLineage integration before relying on it, or emit events yourself with the OpenLineage Python client.",
+      "finished_when": "results/lineage/ holds an event from an orchestrator run, in the same namespace as dbt's events."
+    },
+    {
+      "id": "M4",
+      "title": "Catalog metadata",
+      "description": "Write owners, descriptions and glossary terms for key tables as YAML in the repo (dbt meta works); optionally load them into OpenMetadata for search.",
+      "finished_when": "metadata/*.yml (or dbt meta in models/) gives every key table an owner, description and glossary terms."
+    },
+    {
+      "id": "M5",
+      "title": "Impact analysis",
+      "description": "Query the lineage API in CI and comment on PRs with affected assets.",
+      "finished_when": "The impact job in .github/workflows/ runs on pull requests, and results/runs/ holds a log of its comment for a changed model."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "You can trace any mart column back to its source field",
+      "needs_real_run": true,
+      "evidence": "results/lineage/ lineage-API export tracing one mart column back to its source field"
+    },
+    {
+      "id": "D2",
+      "text": "Every key table has an owner",
+      "needs_real_run": false,
+      "evidence": "Owner field for every key table in metadata/*.yml, and a check listing tables without owners that returns none"
+    },
+    {
+      "id": "D3",
+      "text": "Pull requests show what they affect downstream",
+      "needs_real_run": true,
+      "evidence": "results/runs/ log of the impact comment on a pull request, with the pull request linked in PROGRESS.md"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Start Marquez (API on port 5000, UI on port 3000). On macOS, port 5000 is taken by AirPlay Receiver: turn it off in System Settings or change the port in Marquez's compose file.",
+      "code": "git clone https://github.com/MarquezProject/marquez.git\ncd marquez && ./docker/up.sh"
+    },
+    {
+      "step": 2,
+      "text": "Install the dbt integration in your ELT project.",
+      "code": "uv add openlineage-dbt"
+    },
+    {
+      "step": 3,
+      "text": "Run dbt through the wrapper with the backend URL set.",
+      "code": "OPENLINEAGE_URL=http://localhost:5000 OPENLINEAGE_NAMESPACE=elt uv run dbt-ol run"
+    },
+    {
+      "step": 4,
+      "text": "Open http://localhost:3000 and follow a mart back to its source.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "OpenLineage docs",
+      "url": "https://openlineage.io/docs/",
+      "note": "The standard, its facets and integrations.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M3",
+        "OpenLineage model"
+      ]
+    },
+    {
+      "title": "OpenLineage dbt integration",
+      "url": "https://openlineage.io/docs/integrations/dbt",
+      "note": "dbt-ol usage.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "dbt integration"
+      ]
+    },
+    {
+      "title": "OpenLineage spec",
+      "url": "https://github.com/OpenLineage/OpenLineage/tree/main/spec",
+      "note": "Run, job and dataset events.",
+      "group": "Go deeper",
+      "covers": [
+        "M2",
+        "column-level facets"
+      ]
+    },
+    {
+      "title": "Airflow OpenLineage provider",
+      "url": "https://airflow.apache.org/docs/apache-airflow-providers-openlineage/stable/index.html",
+      "note": "Best-supported orchestrator integration.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "orchestrator integration"
+      ]
+    },
+    {
+      "title": "OpenLineage Python client",
+      "url": "https://openlineage.io/docs/client/python",
+      "note": "Emitting events yourself.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "custom events"
+      ]
+    },
+    {
+      "title": "Marquez",
+      "url": "https://github.com/MarquezProject/marquez",
+      "note": "Reference lineage server.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M5",
+        "lineage API"
+      ]
+    },
+    {
+      "title": "OpenMetadata",
+      "url": "https://docs.open-metadata.org",
+      "note": "Full catalog with lineage.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "catalog",
+        "ownership"
+      ]
+    },
+    {
+      "title": "DataHub",
+      "url": "https://datahubproject.io/docs/",
+      "note": "Alternative catalog.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "alternative catalog"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Namespaces that don't match",
+      "symptom_in_code": "Different OPENLINEAGE_NAMESPACE values, so the same dataset appears twice"
+    },
+    {
+      "pitfall": "Port 5000 taken on macOS",
+      "symptom_at_runtime": "Marquez API fails to start or curl reaches AirPlay"
+    },
+    {
+      "pitfall": "Ownership as a one-off",
+      "symptom_in_code": "Owners set in the UI only, with no file in the repo"
+    },
+    {
+      "pitfall": "Impact check that lists everything",
+      "symptom_in_code": "Lineage query walks the entire graph rather than the changed nodes"
+    }
+  ],
+  "questions": [
+    "What does column-level lineage tell you that table-level lineage doesn't?",
+    "What is a run, a job and a dataset in OpenLineage?",
+    "How would you make ownership stay accurate over time?",
+    "Why run impact analysis before merge rather than after deploy?"
+  ],
+  "stretch": "Block a deploy in CI when a change breaks downstream assets.",
+  "learning_path": {
+    "name": "Modern data platform",
+    "previous": "privacy",
+    "next": "semantic"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

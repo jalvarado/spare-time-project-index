@@ -1,0 +1,270 @@
+{
+  "spec_version": "1.2",
+  "id": "extract",
+  "title": "Document-to-JSON extraction pipeline",
+  "area": "AI & LLM apps",
+  "level": "Intermediate",
+  "time": "2 weekends",
+  "cost": "$0 local",
+  "cost_band": "free",
+  "summary": "Turn receipts, invoices or bank statements into validated structured records with confidence scores and a review queue.",
+  "why": "Turning messy documents into reliable structured data is one of the most valuable everyday uses of LLMs. It teaches schema design, validation and the honest handling of uncertainty.",
+  "technologies": [
+    "Docling",
+    "Ollama vision models",
+    "Pydantic",
+    "Structured outputs",
+    "DuckDB"
+  ],
+  "learning_goals": [
+    "Structured output and schema validation",
+    "OCR vs vision-language models",
+    "Confidence thresholds and human review"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Extract receipts or invoices into a Pydantic schema with line items, totals and dates",
+      "needs_real_run": true,
+      "evidence": "schema.py with Pydantic models; tests/test_schema.py; results/extract/DATE-text.jsonl",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Merchant and total only",
+        "met": "Line items, totals and dates for all 30 documents, failures recorded",
+        "exceeded": "Also currency, tax and multi-page documents"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Validate results (totals add up, dates parse) and route failures to a review queue",
+      "needs_real_run": false,
+      "evidence": "Validators in code; tests/test_validation.py; a review queue table or folder",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Validation runs but failures are dropped",
+        "met": "Every failing record reaches the review queue with its reason",
+        "exceeded": "A small review UI writes corrections back to the labels"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Compare text-first (OCR or layout parsing, then an LLM) with a vision model reading the image directly",
+      "needs_real_run": true,
+      "evidence": "results/extract/DATE-accuracy.csv with per-field accuracy for both pipelines on the 15 labelled documents",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One pipeline scored",
+        "met": "Both pipelines scored per field on the same labels",
+        "exceeded": "Errors broken down by document type (photo, scan, digital)"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Store results in DuckDB with a link back to the source file",
+      "needs_real_run": false,
+      "evidence": "DuckDB schema in sql/; source_path and pipeline_version columns; a sample query in README",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Stored without a link to the source",
+        "met": "Every row has its source path and pipeline version",
+        "exceeded": "Re-extraction is idempotent by file hash"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Collect 30 documents",
+      "description": "Real ones of mixed quality: photos, scans, digital PDFs. Hand-label 15 as ground truth.",
+      "finished_when": "data/ (ignored) holds the 30 documents, data/MANIFEST.md lists them with hashes, and eval/labels/ holds 15 hand labels. Documents are committed only if synthetic or yours to share."
+    },
+    {
+      "id": "M2",
+      "title": "Text-first pipeline",
+      "description": "Docling to Markdown, then an LLM with structured output into your schema.",
+      "finished_when": "results/extract/DATE-text.jsonl holds validated output or a recorded failure for every document."
+    },
+    {
+      "id": "M3",
+      "title": "Vision pipeline",
+      "description": "Send page images to a vision model with the same schema; compare field accuracy.",
+      "finished_when": "results/extract/DATE-vision.jsonl covers the same documents, and results/extract/DATE-accuracy.csv scores both pipelines."
+    },
+    {
+      "id": "M4",
+      "title": "Validate and review",
+      "description": "Business rules plus a simple review UI for low-confidence records.",
+      "finished_when": "tests/test_validation.py passes, and the review queue holds every failing record with its reason."
+    },
+    {
+      "id": "M5",
+      "title": "Load",
+      "description": "Write to DuckDB; query spending by month and merchant.",
+      "finished_when": "README Results shows the March groceries query and its output from DuckDB."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "Field accuracy is measured, not guessed, for both pipelines",
+      "needs_real_run": true,
+      "evidence": "results/extract/ accuracy file produced by a scoring script against eval/labels/"
+    },
+    {
+      "id": "D2",
+      "text": "Records that fail validation never reach the database silently",
+      "needs_real_run": false,
+      "evidence": "tests/test_validation.py asserting failing records go to review, not the table"
+    },
+    {
+      "id": "D3",
+      "text": "You can answer 'how much did I spend on groceries in March?' from the data",
+      "needs_real_run": true,
+      "evidence": "README Results with the March groceries query and its output"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Install the tools and a vision-capable model.",
+      "code": "uv init extract && cd extract\nuv add docling pydantic ollama duckdb\nollama pull qwen2.5vl:7b\nollama pull llama3.1:8b"
+    },
+    {
+      "step": 2,
+      "text": "Convert a document to Markdown to see what the parser gives you.",
+      "code": "uv run docling ./samples/receipt-01.pdf --to md --output ./out"
+    },
+    {
+      "step": 3,
+      "text": "Define the schema and ask for JSON that matches it.",
+      "code": "from pydantic import BaseModel\nimport ollama, pathlib\n\nclass Item(BaseModel):\n    description: str\n    amount: float\n\nclass Receipt(BaseModel):\n    merchant: str\n    date: str\n    items: list[Item]\n    total: float\n\nmd = pathlib.Path(\"out/receipt-01.md\").read_text()\nr = ollama.chat(model=\"llama3.1:8b\",\n                messages=[{\"role\": \"user\", \"content\": \"Extract this receipt:\\n\" + md}],\n                format=Receipt.model_json_schema())\nreceipt = Receipt.model_validate_json(r[\"message\"][\"content\"])\nassert abs(sum(i.amount for i in receipt.items) - receipt.total) < 0.05, \"total mismatch\""
+    },
+    {
+      "step": 4,
+      "text": "Score field-level accuracy against your 15 labelled documents before trying anything fancier.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "Structured outputs in Ollama",
+      "url": "https://ollama.com/blog/structured-outputs",
+      "note": "Constraining output to a JSON schema.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M3",
+        "JSON schema output"
+      ]
+    },
+    {
+      "title": "Instructor",
+      "url": "https://python.useinstructor.com",
+      "note": "Patterns for validated extraction with retries.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M4",
+        "validation and retries"
+      ]
+    },
+    {
+      "title": "Docling technical report",
+      "url": "https://arxiv.org/abs/2408.09869",
+      "note": "How layout-aware document parsing works.",
+      "group": "Go deeper",
+      "covers": [
+        "M2",
+        "layout parsing"
+      ]
+    },
+    {
+      "title": "DuckDB",
+      "url": "https://duckdb.org/docs/",
+      "note": "Storing and querying the extracted records.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "storage",
+        "queries"
+      ]
+    },
+    {
+      "title": "Qwen2.5-VL on Ollama",
+      "url": "https://ollama.com/library/qwen2.5vl",
+      "note": "The vision model used in the vision pipeline.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "vision model"
+      ]
+    },
+    {
+      "title": "Docling",
+      "url": "https://github.com/docling-project/docling",
+      "note": "PDF, image and Office parsing.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "document parsing"
+      ]
+    },
+    {
+      "title": "Pydantic",
+      "url": "https://docs.pydantic.dev",
+      "note": "Schemas and validation.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "M4",
+        "schemas"
+      ]
+    },
+    {
+      "title": "Tesseract OCR",
+      "url": "https://github.com/tesseract-ocr/tesseract",
+      "note": "Classic OCR baseline for comparison.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "OCR baseline"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Assuming schema-valid means correct",
+      "symptom_in_code": "No business-rule checks after model_validate_json"
+    },
+    {
+      "pitfall": "Floats for money",
+      "symptom_in_code": "amount: float, with total checks failing on rounding"
+    },
+    {
+      "pitfall": "Committing personal financial documents",
+      "symptom_in_code": "Real receipts under eval/docs in a public repo"
+    },
+    {
+      "pitfall": "Scoring on documents used to tune prompts",
+      "symptom_in_code": "No split between prompt-tuning documents and scoring documents"
+    }
+  ],
+  "questions": [
+    "What can a JSON schema guarantee, and what must business rules check?",
+    "When would you expect a vision model to beat text-first extraction?",
+    "How would you set the confidence threshold for the review queue?",
+    "Why store the pipeline version with every record?"
+  ],
+  "stretch": "Feed the output into the local lakehouse as a new source.",
+  "learning_path": null,
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

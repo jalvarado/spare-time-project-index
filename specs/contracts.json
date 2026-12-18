@@ -1,0 +1,307 @@
+{
+  "spec_version": "1.2",
+  "id": "contracts",
+  "title": "Contract testing between services",
+  "area": "Software architecture",
+  "level": "Intermediate",
+  "time": "2 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Catch breaking changes between services before deploy with consumer-driven contracts, schema-based fuzzing and breaking-change checks.",
+  "why": "End-to-end tests across services are slow and flaky, so breaking API changes usually reach production anyway. Contract tests catch them in seconds at build time, and they make each team's assumptions about the others explicit.",
+  "technologies": [
+    "Pact",
+    "Pact Broker",
+    "Schemathesis",
+    "OpenAPI",
+    "oasdiff",
+    "AsyncAPI"
+  ],
+  "learning_goals": [
+    "Consumer-driven contracts vs end-to-end tests",
+    "Property-based testing from an API schema",
+    "Evolving APIs and events safely, gated by can-i-deploy"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Consumer-driven contracts with Pact between two toy-shop services (or any two services you have)",
+      "needs_real_run": false,
+      "evidence": "Consumer tests in the consumer repo or folder; pacts/ files generated",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Pact file written by hand",
+        "met": "Consumer tests generate pacts for every interaction the consumer uses",
+        "exceeded": "Message (event) pacts as well as HTTP"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Provider verification in the provider's CI, with provider states for the data each interaction needs",
+      "needs_real_run": true,
+      "evidence": "Provider verification job in .github/workflows/; provider state handlers in the provider tests",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Verification run by hand",
+        "met": "CI verifies every pact with provider states for the data each needs",
+        "exceeded": "Pending and work-in-progress pacts handled"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Property-based API testing from the OpenAPI schema with Schemathesis",
+      "needs_real_run": true,
+      "evidence": "Schemathesis run in CI; results/contracts/DATE-schemathesis.txt",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Run once locally",
+        "met": "Runs in CI and passes",
+        "exceeded": "Stateful (linked) operations tested too"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Breaking-change checks for OpenAPI and event schemas, and can-i-deploy gating releases through a Pact Broker",
+      "needs_real_run": true,
+      "evidence": "Pact Broker in docker-compose.yml; can-i-deploy and record-deployment steps; oasdiff and event-schema checks in .github/workflows/",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Broker without gating",
+        "met": "Deploys gated by can-i-deploy --to-environment, with record-deployment after each deploy, plus breaking-change checks",
+        "exceeded": "Webhooks trigger provider verification whenever a pact changes"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "First contract",
+      "description": "A consumer test that records what it needs from the provider into a pact file.",
+      "finished_when": "pacts/ holds a pact file written by a consumer test in tests/."
+    },
+    {
+      "id": "M2",
+      "title": "Verify the provider",
+      "description": "Replay the pact against the real provider; add provider states to set up data.",
+      "finished_when": "tests/test_provider.py verifies the pact against the running provider, with a state handler for every given() state."
+    },
+    {
+      "id": "M3",
+      "title": "Broker",
+      "description": "Run a Pact Broker; publish pacts from consumer CI and verification results from provider CI.",
+      "finished_when": "README How to run starts the broker, and results/runs/ holds publish and verification logs from CI."
+    },
+    {
+      "id": "M4",
+      "title": "Schema testing",
+      "description": "Schemathesis against the provider's OpenAPI schema; fix what it finds.",
+      "finished_when": "results/contracts/DATE-schemathesis.txt shows a clean run, with fixes for what it found committed."
+    },
+    {
+      "id": "M5",
+      "title": "Gate releases",
+      "description": "can-i-deploy in CI, plus breaking-change diffs on OpenAPI (oasdiff) and AsyncAPI or event schemas.",
+      "finished_when": "The deploy workflow runs can-i-deploy, record-deployment, oasdiff and the event-schema check, and results/runs/ holds a blocked example."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "A breaking provider change fails CI before merge",
+      "needs_real_run": true,
+      "evidence": "results/runs/ log of a CI run failing on a planted breaking provider change, linked in PROGRESS.md"
+    },
+    {
+      "id": "D2",
+      "text": "Schemathesis runs clean against the provider",
+      "needs_real_run": true,
+      "evidence": "results/contracts/DATE-schemathesis.txt with no failures"
+    },
+    {
+      "id": "D3",
+      "text": "Deploys are gated by can-i-deploy",
+      "needs_real_run": true,
+      "evidence": "Deploy workflow with can-i-deploy, and a results/runs/ log of a blocked deploy"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Install the tools (pact-python 3 and later have a new API; older tutorials won't match).",
+      "code": "uv init contracts && cd contracts\nuv add --dev pact-python pytest requests schemathesis\nuv add fastapi uvicorn"
+    },
+    {
+      "step": 2,
+      "text": "Write the consumer test. It starts a mock provider, checks your client against it and writes pacts/orders-web-orders-api.json.",
+      "code": "import pytest, requests\nfrom pact import Pact, match\n\n@pytest.fixture\ndef pact():\n    p = Pact(\"orders-web\", \"orders-api\").with_specification(\"V4\")\n    yield p\n    p.write_file(\"pacts\")\n\ndef test_get_order(pact):\n    (pact.upon_receiving(\"a request for an existing order\")\n         .given(\"order 42 exists\")\n         .with_request(\"GET\", \"/orders/42\")\n         .will_respond_with(200)\n         .with_body({\"id\": match.int(42), \"status\": match.str(\"paid\")}))\n    with pact.serve() as srv:\n        r = requests.get(f\"{srv.url}/orders/42\")\n        assert r.json()[\"status\"] == \"paid\""
+    },
+    {
+      "step": 3,
+      "text": "Run a minimal provider and verify it against the pact.",
+      "code": "# api.py\nfrom fastapi import FastAPI\napp = FastAPI()\n\n@app.get(\"/orders/{order_id}\")\ndef get_order(order_id: int) -> dict:\n    return {\"id\": order_id, \"status\": \"paid\"}"
+    },
+    {
+      "step": 4,
+      "text": "Start it and verify.",
+      "code": "uv run uvicorn api:app --port 8000 &\nuv run python -c \"from pact import Verifier; Verifier('orders-api').add_transport(url='http://localhost:8000').add_source('pacts/').verify()\""
+    },
+    {
+      "step": 5,
+      "text": "Fuzz the same API from its OpenAPI schema.",
+      "code": "uv run schemathesis run http://localhost:8000/openapi.json"
+    },
+    {
+      "step": 6,
+      "text": "Now rename status to state in the provider and watch verification fail. That's the bug contract tests exist to catch.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "ContractTest (Martin Fowler)",
+      "url": "https://martinfowler.com/bliki/ContractTest.html",
+      "note": "What contract tests are for.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "contract tests"
+      ]
+    },
+    {
+      "title": "Consumer-driven contracts (Ian Robinson)",
+      "url": "https://martinfowler.com/articles/consumerDrivenContracts.html",
+      "note": "The pattern behind Pact.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M2",
+        "consumer-driven contracts"
+      ]
+    },
+    {
+      "title": "Testing strategies in a microservice architecture (Toby Clemson)",
+      "url": "https://martinfowler.com/articles/microservice-testing/",
+      "note": "Where contract tests sit among other tests.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "test strategy"
+      ]
+    },
+    {
+      "title": "Pact: can-i-deploy",
+      "url": "https://docs.pact.io/pact_broker/can_i_deploy",
+      "note": "Gating releases on verified contracts.",
+      "group": "Go deeper",
+      "covers": [
+        "M5",
+        "release gating"
+      ]
+    },
+    {
+      "title": "OpenAPI specification",
+      "url": "https://spec.openapis.org/oas/latest.html",
+      "note": "The schema Schemathesis tests against.",
+      "group": "Go deeper",
+      "covers": [
+        "M4",
+        "OpenAPI"
+      ]
+    },
+    {
+      "title": "Pact docs",
+      "url": "https://docs.pact.io",
+      "note": "Concepts, provider states and the broker.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M2",
+        "M3",
+        "Pact concepts",
+        "provider states",
+        "broker"
+      ]
+    },
+    {
+      "title": "pact-python",
+      "url": "https://github.com/pact-foundation/pact-python",
+      "note": "Python library and examples.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M2",
+        "Python API"
+      ]
+    },
+    {
+      "title": "Schemathesis",
+      "url": "https://schemathesis.readthedocs.io",
+      "note": "Property-based API testing.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "schema-based testing"
+      ]
+    },
+    {
+      "title": "oasdiff",
+      "url": "https://github.com/oasdiff/oasdiff",
+      "note": "Breaking-change detection for OpenAPI.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "breaking changes"
+      ]
+    },
+    {
+      "title": "AsyncAPI",
+      "url": "https://www.asyncapi.com/docs",
+      "note": "Schemas for event-driven APIs.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "event schemas"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Over-specified contracts",
+      "symptom_in_code": "Exact values instead of matchers; harmless provider changes fail verification"
+    },
+    {
+      "pitfall": "Contracts written by the provider",
+      "symptom_in_code": "Pact files edited by hand or generated from the provider's own tests"
+    },
+    {
+      "pitfall": "Missing provider states",
+      "symptom_in_code": "given() states with no handler; verification passes against whatever data happens to exist"
+    },
+    {
+      "pitfall": "Old pact-python 2.x tutorials",
+      "symptom_in_code": "Consumer and Provider classes imported as in pact-python 2.x, which don't match the current API"
+    }
+  ],
+  "questions": [
+    "How do contract tests differ from end-to-end tests?",
+    "Why should the consumer, not the provider, write the contract?",
+    "What does can-i-deploy check?",
+    "What can schema-based fuzzing find that contracts can't?"
+  ],
+  "stretch": "Gate the toy shop's deploys with can-i-deploy in CI.",
+  "learning_path": {
+    "name": "Architect's track",
+    "previous": "monolith",
+    "next": "temporal"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

@@ -1,0 +1,298 @@
+{
+  "spec_version": "1.2",
+  "id": "mlops",
+  "title": "Train, register, serve and watch a model",
+  "area": "ML engineering",
+  "level": "Intermediate",
+  "time": "3 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "An end-to-end tabular model (churn or demand forecast) with a feature store, registry, API and drift monitoring.",
+  "why": "Most ML failures happen after training: features computed differently in production, models nobody can roll back, silent drift. Building the whole lifecycle once, small, makes those failure modes concrete.",
+  "technologies": [
+    "Feast",
+    "MLflow",
+    "scikit-learn / LightGBM",
+    "BentoML / FastAPI",
+    "Evidently"
+  ],
+  "learning_goals": [
+    "Training/serving skew and point-in-time joins",
+    "Model registry and promotion",
+    "Data and prediction drift"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A tabular model (churn or demand) trained from features defined once in a feature store",
+      "needs_real_run": false,
+      "evidence": "feature_repo/ definitions; training script using get_historical_features; tests",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Features computed in pandas outside the store",
+        "met": "The training set is built only from feature views",
+        "exceeded": "Feature tests and a data-quality check on materialization"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Experiments and models tracked in MLflow, with promotion between registry aliases (challenger to champion)",
+      "needs_real_run": true,
+      "evidence": "results/mlflow/DATE-runs.csv export; registered model; promotion script",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Runs tracked but no registry",
+        "met": "Models registered with aliases (such as champion and challenger) and a promotion script",
+        "exceeded": "Promotion gated in code by a holdout comparison"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "An HTTP prediction service that reads online features",
+      "needs_real_run": false,
+      "evidence": "Service code; tests/test_predict.py with a fixture entity id",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Service takes raw features as input",
+        "met": "Service fetches online features by entity id",
+        "exceeded": "Latency measured and a shadow model supported"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Drift reports comparing production inputs with training data, and a retraining trigger",
+      "needs_real_run": true,
+      "evidence": "Drift reports in results/drift/; a scheduled job; trigger code",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Manual report only",
+        "met": "Scheduled drift report and a trigger that starts retraining",
+        "exceeded": "Alert routing and a documented drift threshold"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Data and features",
+      "description": "Pick a public dataset (Telco churn, UCI Online Retail). Define entities and feature views in Feast.",
+      "finished_when": "feast apply succeeds on feature_repo/, and a training set from get_historical_features is saved with its row count in results/."
+    },
+    {
+      "id": "M2",
+      "title": "Train and track",
+      "description": "LightGBM with MLflow autologging; compare runs; register the best model.",
+      "finished_when": "results/mlflow/DATE-runs.csv lists the compared runs, and tests/test_promote.py covers the promotion script."
+    },
+    {
+      "id": "M3",
+      "title": "Serve",
+      "description": "FastAPI or BentoML service that fetches online features and calls the registered model.",
+      "finished_when": "tests/test_predict.py passes, calling the service with a fixture entity id."
+    },
+    {
+      "id": "M4",
+      "title": "Monitor",
+      "description": "Log predictions; run Evidently drift reports on a schedule.",
+      "finished_when": "results/drift/ holds a report generated on deliberately shifted data."
+    },
+    {
+      "id": "M5",
+      "title": "Close the loop",
+      "description": "Retrain on drift and promote only if the new model beats the old one on a holdout.",
+      "finished_when": "results/drift/DATE-simulated/ holds the report, the retraining run id and the logged promotion decision."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "Training and serving read features from the same definitions",
+      "needs_real_run": false,
+      "evidence": "No feature logic outside feature_repo/, plus a test comparing offline and online values for a sample entity"
+    },
+    {
+      "id": "D2",
+      "text": "You can roll back to the previous model in one step",
+      "needs_real_run": true,
+      "evidence": "Rollback script or flag, and a log of using it in results/runs/"
+    },
+    {
+      "id": "D3",
+      "text": "A simulated drift event triggers retraining and a promotion decision",
+      "needs_real_run": true,
+      "evidence": "results/drift/DATE-simulated/ with the report, the retraining run id and the promotion decision"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Install the stack.",
+      "code": "uv init churn && cd churn\nuv add mlflow feast lightgbm scikit-learn pandas evidently fastapi uvicorn"
+    },
+    {
+      "step": 2,
+      "text": "Start the MLflow UI in its own terminal (it keeps running).",
+      "code": "uv run mlflow ui --port 5001"
+    },
+    {
+      "step": 3,
+      "text": "In a second terminal, create a Feast repo and register its example features.",
+      "code": "uv run feast init features && cd features/feature_repo && uv run feast apply"
+    },
+    {
+      "step": 4,
+      "text": "Train with autologging and register the model.",
+      "code": "import mlflow, lightgbm as lgb\nfrom sklearn.metrics import roc_auc_score\nmlflow.set_tracking_uri(\"http://localhost:5001\")\nmlflow.lightgbm.autolog()\nwith mlflow.start_run():\n    model = lgb.LGBMClassifier(n_estimators=300).fit(X_train, y_train)\n    mlflow.log_metric(\"test_auc\", roc_auc_score(y_test, model.predict_proba(X_test)[:, 1]))\n    mlflow.lightgbm.log_model(model, \"model\", registered_model_name=\"churn\")"
+    },
+    {
+      "step": 5,
+      "text": "Build training sets with feast get_historical_features so the point-in-time join is handled for you, and materialize the same features to the online store for serving.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "Rules of Machine Learning (Google)",
+      "url": "https://developers.google.com/machine-learning/guides/rules-of-ml",
+      "note": "43 hard-won rules; read the first 20.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M5",
+        "ML practices"
+      ]
+    },
+    {
+      "title": "Hidden Technical Debt in ML Systems (Sculley et al.)",
+      "url": "https://papers.nips.cc/paper/2015/hash/86df7dcfd896fcaf2674f757a2463eba-Abstract.html",
+      "note": "Why the model is the small box.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M4",
+        "system design"
+      ]
+    },
+    {
+      "title": "Designing Machine Learning Systems (Chip Huyen)",
+      "url": "https://www.oreilly.com/library/view/designing-machine-learning/9781098107956/",
+      "note": "Book: data, features, deployment, monitoring.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "M4",
+        "deployment",
+        "monitoring"
+      ]
+    },
+    {
+      "title": "LightGBM",
+      "url": "https://lightgbm.readthedocs.io",
+      "note": "The model library used in training.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "model training"
+      ]
+    },
+    {
+      "title": "FastAPI",
+      "url": "https://fastapi.tiangolo.com",
+      "note": "Serving option for the prediction API.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "serving"
+      ]
+    },
+    {
+      "title": "Telco customer churn dataset",
+      "url": "https://www.kaggle.com/datasets/blastchar/telco-customer-churn",
+      "note": "Suggested public dataset.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "dataset"
+      ]
+    },
+    {
+      "title": "Feast",
+      "url": "https://docs.feast.dev",
+      "note": "Feature store concepts and quickstart.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M3",
+        "feature store",
+        "point-in-time joins"
+      ]
+    },
+    {
+      "title": "MLflow",
+      "url": "https://mlflow.org/docs/latest/",
+      "note": "Tracking and model registry.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "tracking",
+        "registry"
+      ]
+    },
+    {
+      "title": "Evidently",
+      "url": "https://github.com/evidentlyai/evidently",
+      "note": "Drift and data-quality reports.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "drift"
+      ]
+    },
+    {
+      "title": "BentoML",
+      "url": "https://docs.bentoml.com",
+      "note": "Model serving.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "serving"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Point-in-time leakage",
+      "symptom_in_code": "Training joins the latest feature values rather than values as of each event"
+    },
+    {
+      "pitfall": "Serving re-implements features",
+      "symptom_in_code": "Feature calculations duplicated in the API handler"
+    },
+    {
+      "pitfall": "Drift alerts with no action",
+      "symptom_in_code": "Reports generated but no trigger code"
+    },
+    {
+      "pitfall": "Selecting and promoting on the same test set",
+      "symptom_in_code": "One test split used for model selection and the final promotion check"
+    }
+  ],
+  "questions": [
+    "What is training/serving skew, and how does a feature store reduce it?",
+    "Why serve by alias rather than by version number?",
+    "Inputs drifted but accuracy held. Should you retrain?",
+    "How would you test a rollback?"
+  ],
+  "stretch": "Trigger retraining automatically from a Dagster sensor when drift crosses a threshold.",
+  "learning_path": null,
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

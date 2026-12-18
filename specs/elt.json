@@ -1,0 +1,333 @@
+{
+  "spec_version": "1.2",
+  "id": "elt",
+  "title": "Orchestrated ELT with data contracts",
+  "area": "Data engineering",
+  "level": "Intermediate",
+  "time": "3 weekends",
+  "cost": "$0 local, ~$5 on a VPS",
+  "cost_band": "free",
+  "summary": "Ingest public APIs (weather, transit GTFS) on a schedule, model them in dbt and block bad data before it reaches dashboards.",
+  "why": "Orchestration, incremental loading and data quality are the day-to-day of data engineering. Building a small pipeline with asset-based orchestration and contracts teaches the habits that keep production pipelines boring.",
+  "technologies": [
+    "Dagster",
+    "dlt",
+    "dbt Core",
+    "Soda / dbt tests",
+    "Postgres",
+    "DuckDB"
+  ],
+  "learning_goals": [
+    "Asset-based orchestration and backfills",
+    "Incremental models and idempotent loads",
+    "Data contracts and quality gates"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Ingest two public APIs (Open-Meteo weather and a GTFS transit feed) on a schedule with dlt",
+      "needs_real_run": true,
+      "evidence": "pipelines/ dlt code; schedule definition; load info in results/runs/",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One source",
+        "met": "Both sources load incrementally on a schedule",
+        "exceeded": "Schema-change alerts as well"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Model them in dbt with staging, intermediate and mart layers, using incremental models",
+      "needs_real_run": false,
+      "evidence": "dbt models in models/staging, models/intermediate and models/marts; at least one incremental model; dbt tests in schema YAML",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "No incremental model",
+        "met": "All three layers and an incremental model with a unique key",
+        "exceeded": "A snapshot (slowly changing dimension) model too"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Orchestrate everything as Dagster assets with lineage, partitions and backfills",
+      "needs_real_run": true,
+      "evidence": "Dagster definitions; backfill evidence in results/runs/",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Assets without partitions",
+        "met": "Daily partitions and a completed backfill",
+        "exceeded": "Sensors and freshness checks"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Quality checks that stop bad data before the marts, plus a data contract for one source",
+      "needs_real_run": false,
+      "evidence": "dbt or Soda checks; contracts/ YAML; a test where a broken fixture fails",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Checks on marts only",
+        "met": "Failing checks block downstream assets, and one contract is enforced",
+        "exceeded": "Contract checked in CI against a sample of the live source"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Ingest",
+      "description": "dlt pipelines into DuckDB, with incremental cursors and schema evolution handled.",
+      "finished_when": "pipelines/ loads both sources into DuckDB twice, and results/runs/DATE-load-info.json shows the second load fetching only new rows."
+    },
+    {
+      "id": "M2",
+      "title": "Model",
+      "description": "dbt project with sources, tests and one incremental model.",
+      "finished_when": "dbt build passes, with its output in results/runs/, and includes one incremental model with a unique key."
+    },
+    {
+      "id": "M3",
+      "title": "Orchestrate",
+      "description": "Wrap dlt and dbt as Dagster assets; add a daily schedule and partitions; run one partition twice and check the results match.",
+      "finished_when": "Dagster definitions load, results/runs/DATE-backfill.log shows a completed backfill, and results/runs/DATE-idempotency.md shows one partition run twice with matching hashes."
+    },
+    {
+      "id": "M4",
+      "title": "Quality",
+      "description": "dbt tests plus Soda or datacontract-cli checks; failing checks block downstream assets.",
+      "finished_when": "A test with a broken fixture fails the checks and stops the run before the marts, and contracts/ holds one enforced contract."
+    },
+    {
+      "id": "M5",
+      "title": "CI",
+      "description": "GitHub Actions that builds only changed models against a small sample.",
+      "finished_when": "The CI workflow builds only changed models (state:modified+) against a sample, shown in a CI log in results/runs/."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "Re-running any day's partition gives the same result",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-idempotency.md: one partition run twice, row counts or hashes compared"
+    },
+    {
+      "id": "D2",
+      "text": "A broken source schema stops the pipeline before the marts",
+      "needs_real_run": false,
+      "evidence": "tests/ or a results/runs/ log where a broken schema fixture stops the run before the marts"
+    },
+    {
+      "id": "D3",
+      "text": "You can backfill a month from the UI",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-backfill.log for a month of partitions"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Install the tools.",
+      "code": "uv init weather-pipeline && cd weather-pipeline\nuv add \"dlt[duckdb]\" dbt-duckdb dagster dagster-webserver dagster-dbt dagster-dlt"
+    },
+    {
+      "step": 2,
+      "text": "Scaffold a dlt REST API pipeline and point it at Open-Meteo (no key needed).",
+      "code": "uv run dlt init rest_api duckdb"
+    },
+    {
+      "step": 3,
+      "text": "Create the dbt project on the same DuckDB file.",
+      "code": "uv run dbt init transform"
+    },
+    {
+      "step": 4,
+      "text": "Follow the Dagster quickstart to create a project, load the dbt project with dagster-dbt and the dlt source with dagster-dlt, then start the UI.",
+      "code": "uv run dagster dev"
+    },
+    {
+      "step": 5,
+      "text": "Write one data contract (YAML) for the weather source before you add more sources.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "Functional Data Engineering (Maxime Beauchemin)",
+      "url": "https://maximebeauchemin.medium.com/functional-data-engineering-a-modern-paradigm-for-batch-data-processing-2327ec32c42a",
+      "note": "Idempotent, partitioned, reproducible pipelines.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M3",
+        "idempotency",
+        "partitions"
+      ]
+    },
+    {
+      "title": "Fundamentals of Data Engineering (Reis and Housley)",
+      "url": "https://www.oreilly.com/library/view/fundamentals-of-data/9781098108298/",
+      "note": "Book: the whole lifecycle.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M2",
+        "M3",
+        "data lifecycle"
+      ]
+    },
+    {
+      "title": "Data Contract Specification",
+      "url": "https://datacontract.com",
+      "note": "A YAML standard for contracts, with a CLI.",
+      "group": "Go deeper",
+      "covers": [
+        "M4",
+        "data contracts"
+      ]
+    },
+    {
+      "title": "dbt best-practice guides",
+      "url": "https://docs.getdbt.com/best-practices",
+      "note": "Project structure and layering.",
+      "group": "Go deeper",
+      "covers": [
+        "M2",
+        "layering"
+      ]
+    },
+    {
+      "title": "GTFS reference",
+      "url": "https://gtfs.org",
+      "note": "The transit feed format you ingest.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "source format"
+      ]
+    },
+    {
+      "title": "datacontract-cli",
+      "url": "https://github.com/datacontract/datacontract-cli",
+      "note": "Testing data against a contract.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "contract tests"
+      ]
+    },
+    {
+      "title": "dbt incremental models",
+      "url": "https://docs.getdbt.com/docs/build/incremental-models",
+      "note": "The incremental model in milestone 2.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "incremental models"
+      ]
+    },
+    {
+      "title": "dbt state selection (slim CI)",
+      "url": "https://docs.getdbt.com/reference/node-selection/methods",
+      "note": "Building only changed models in CI.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "slim CI"
+      ]
+    },
+    {
+      "title": "Dagster",
+      "url": "https://docs.dagster.io",
+      "note": "Assets, partitions, dbt and dlt integrations.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "assets",
+        "partitions",
+        "backfills"
+      ]
+    },
+    {
+      "title": "dlt",
+      "url": "https://dlthub.com/docs/intro",
+      "note": "Python-first ingestion.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "ingestion"
+      ]
+    },
+    {
+      "title": "dbt",
+      "url": "https://docs.getdbt.com",
+      "note": "Modelling and tests.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "modelling",
+        "tests"
+      ]
+    },
+    {
+      "title": "Soda",
+      "url": "https://docs.soda.io",
+      "note": "Data quality checks.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "quality checks"
+      ]
+    },
+    {
+      "title": "Open-Meteo API",
+      "url": "https://open-meteo.com/en/docs",
+      "note": "Free weather data source.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "source API"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Incremental logic that isn't idempotent",
+      "symptom_in_code": "Incremental filter on now() rather than the partition key"
+    },
+    {
+      "pitfall": "Checks that only warn",
+      "symptom_in_code": "severity: warn on key tests"
+    },
+    {
+      "pitfall": "Mixed time zones",
+      "symptom_in_code": "Timestamps without time zones; daily partitions off by hours"
+    },
+    {
+      "pitfall": "Credentials committed",
+      "symptom_in_code": "Passwords in a committed profiles.yml"
+    }
+  ],
+  "questions": [
+    "Why should a partition run be a pure function of its inputs?",
+    "What's the difference between a data contract and a data test?",
+    "How does slim CI decide which models to build?",
+    "What happens to an incremental model when the upstream schema changes?"
+  ],
+  "stretch": "Add CI that builds only changed dbt models against a slim dev dataset.",
+  "learning_path": {
+    "name": "Modern data platform",
+    "previous": "lake",
+    "next": "privacy"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

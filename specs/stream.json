@@ -1,0 +1,294 @@
+{
+  "spec_version": "1.2",
+  "id": "stream",
+  "title": "Live dashboard from a public firehose",
+  "area": "Streaming",
+  "level": "Intermediate",
+  "time": "2–3 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Consume the Wikimedia edit stream or Bluesky Jetstream and compute rolling trends, spikes and top-N in real time.",
+  "why": "Stream processing asks different questions from batch: when is a window complete, what about late data, where does state live? A live public firehose gives you real volume and real disorder for free.",
+  "technologies": [
+    "Redpanda",
+    "Flink SQL",
+    "RisingWave",
+    "Bytewax",
+    "Grafana"
+  ],
+  "learning_goals": [
+    "Windows, watermarks and late events",
+    "Stateful processing and checkpoints",
+    "Streaming SQL vs code-first processing"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Ingest the Wikimedia recent-changes stream or Bluesky Jetstream into Redpanda",
+      "needs_real_run": true,
+      "evidence": "producer/ code; topic config; results/stream/DATE-ingest.log with event rates",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Runs briefly by hand",
+        "met": "Runs continuously with reconnects and a User-Agent set",
+        "exceeded": "Both Wikimedia and Jetstream ingested"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Compute tumbling and sliding window aggregates (edits per wiki per minute, trending hashtags)",
+      "needs_real_run": true,
+      "evidence": "sql/ or code for the views; results/stream/DATE-windows.csv sample output",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One window type",
+        "met": "Tumbling and sliding (hop) windows both produce output",
+        "exceeded": "Session windows or top-N too"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Handle late and out-of-order events with watermarks",
+      "needs_real_run": true,
+      "evidence": "Watermark config; results/stream/DATE-lateness.csv with the share of late events",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Event time used, but lateness not measured",
+        "met": "Watermarks configured, and late events counted where they're still visible (in the producer, or a second source without a watermark), since the engine may drop events behind the watermark",
+        "exceeded": "Late events routed to a side output and reconciled"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Show results live in Grafana and alert on spikes",
+      "needs_real_run": true,
+      "evidence": "Grafana dashboard JSON in grafana/; alert rule; results/stream/ alert notification log",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Dashboard without alerts",
+        "met": "Live dashboard and a spike alert that fired",
+        "exceeded": "Alert thresholds derived from history rather than guessed"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Producer",
+      "description": "A small Python service reading the SSE or WebSocket stream and writing JSON to a topic.",
+      "finished_when": "producer/ runs continuously with reconnects, and results/stream/DATE-ingest.log shows event rates over 30+ minutes."
+    },
+    {
+      "id": "M2",
+      "title": "Streaming SQL",
+      "description": "RisingWave (or Flink SQL) source over the topic and materialized views for windows.",
+      "finished_when": "sql/ defines the windowed views, and results/stream/DATE-windows.csv holds tumbling and hop output."
+    },
+    {
+      "id": "M3",
+      "title": "Time",
+      "description": "Use event time with watermarks; measure how many events arrive late.",
+      "finished_when": "results/stream/DATE-lateness.csv gives the share of late events, with the watermark setting in sql/."
+    },
+    {
+      "id": "M4",
+      "title": "Serve",
+      "description": "Grafana reading the views; a spike alert.",
+      "finished_when": "grafana/ holds the dashboard JSON and alert rule, and results/stream/ holds a fired alert."
+    },
+    {
+      "id": "M5",
+      "title": "Persist (stretch)",
+      "description": "Sink aggregates to Iceberg in the lakehouse project.",
+      "finished_when": "(Stretch) results/stream/ shows aggregates landing in an Iceberg table in the lakehouse project."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "Dashboards update within seconds of real edits",
+      "needs_real_run": true,
+      "evidence": "results/runs/ log measuring time from event to display, with p95 under 10 seconds"
+    },
+    {
+      "id": "D2",
+      "text": "You know what share of events arrive late and how your windows handle them",
+      "needs_real_run": true,
+      "evidence": "results/stream/ lateness file and README explanation"
+    },
+    {
+      "id": "D3",
+      "text": "Restarting the engine doesn't lose or double-count windows",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-restart.md comparing window counts before and after an engine restart"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Peek at the raw stream. Wikimedia asks clients to send a descriptive User-Agent; do the same in your producer.",
+      "code": "curl -s -A \"my-stream-lab/0.1 (personal project)\" https://stream.wikimedia.org/v2/stream/recentchange | head -n 20"
+    },
+    {
+      "step": 2,
+      "text": "Run Redpanda and RisingWave.",
+      "code": "docker run -d --name rp -p 9092:9092 --add-host=host.docker.internal:host-gateway \\\n  docker.redpanda.com/redpandadata/redpanda:latest \\\n  redpanda start --mode dev-container --kafka-addr 0.0.0.0:9092 --advertise-kafka-addr host.docker.internal:9092\ndocker run -d --name rw -p 4566:4566 --add-host=host.docker.internal:host-gateway \\\n  risingwavelabs/risingwave:latest single_node"
+    },
+    {
+      "step": 3,
+      "text": "Write a producer that forwards each event to a 'wiki' topic as JSON with wiki, type and ts (copied from meta.dt), using httpx-sse plus confluent-kafka. On Linux, add 127.0.0.1 host.docker.internal to /etc/hosts so the producer can reach the advertised address.",
+      "code": null
+    },
+    {
+      "step": 4,
+      "text": "Create a source and a windowed view in RisingWave (connect with psql -h localhost -p 4566 -d dev -U root).",
+      "code": "CREATE SOURCE wiki (wiki varchar, type varchar, ts timestamptz)\nWITH (connector='kafka', topic='wiki', properties.bootstrap.server='host.docker.internal:9092')\nFORMAT PLAIN ENCODE JSON;\n\nCREATE MATERIALIZED VIEW edits_per_min AS\nSELECT wiki, window_start, count(*) AS edits\nFROM TUMBLE(wiki, ts, INTERVAL '1 minute')\nGROUP BY wiki, window_start;"
+    }
+  ],
+  "reading": [
+    {
+      "title": "Streaming 101 (Tyler Akidau)",
+      "url": "https://www.oreilly.com/radar/the-world-beyond-batch-streaming-101/",
+      "note": "Event time, windows and watermarks explained.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M3",
+        "event time",
+        "windows"
+      ]
+    },
+    {
+      "title": "Streaming 102",
+      "url": "https://www.oreilly.com/radar/the-world-beyond-batch-streaming-102/",
+      "note": "Triggers and accumulation.",
+      "group": "Start here",
+      "covers": [
+        "M3",
+        "triggers",
+        "watermarks"
+      ]
+    },
+    {
+      "title": "The Dataflow Model (VLDB 2015)",
+      "url": "https://www.vldb.org/pvldb/vol8/p1792-Akidau.pdf",
+      "note": "The paper behind Beam and modern streaming.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "Dataflow model"
+      ]
+    },
+    {
+      "title": "Redpanda docs",
+      "url": "https://docs.redpanda.com",
+      "note": "Broker and rpk CLI.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "broker"
+      ]
+    },
+    {
+      "title": "Grafana PostgreSQL data source",
+      "url": "https://grafana.com/docs/grafana/latest/datasources/postgres/",
+      "note": "Grafana reads RisingWave through the Postgres protocol.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "dashboards"
+      ]
+    },
+    {
+      "title": "Wikimedia EventStreams",
+      "url": "https://stream.wikimedia.org/?doc",
+      "note": "Stream list and schema.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "source stream"
+      ]
+    },
+    {
+      "title": "Bluesky Jetstream",
+      "url": "https://github.com/bluesky-social/jetstream",
+      "note": "Lightweight JSON firehose.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "source stream"
+      ]
+    },
+    {
+      "title": "RisingWave",
+      "url": "https://docs.risingwave.com",
+      "note": "Streaming database with Postgres wire protocol.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "M3",
+        "streaming SQL"
+      ]
+    },
+    {
+      "title": "Flink SQL",
+      "url": "https://nightlies.apache.org/flink/flink-docs-stable/docs/dev/table/sql/overview/",
+      "note": "Alternative engine.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "alternative engine"
+      ]
+    },
+    {
+      "title": "Bytewax",
+      "url": "https://github.com/bytewax/bytewax",
+      "note": "Python-native alternative.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "Python alternative"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Processing time instead of event time",
+      "symptom_in_code": "Windows keyed on arrival time or now(); results shift when replayed"
+    },
+    {
+      "pitfall": "No reconnect logic",
+      "symptom_in_code": "The producer dies on the first network blip and leaves a gap"
+    },
+    {
+      "pitfall": "Unbounded state",
+      "symptom_in_code": "Group-by over all time without windows; memory keeps growing"
+    },
+    {
+      "pitfall": "Alerts tuned on a quiet hour",
+      "symptom_in_code": "Fixed thresholds that fire all day or never"
+    }
+  ],
+  "questions": [
+    "What does a watermark promise, and what happens to events after it passes?",
+    "When would you use a sliding window instead of a tumbling one?",
+    "Why can replaying a stream give different results with processing-time windows?",
+    "How does a streaming engine avoid double-counting after a restart?"
+  ],
+  "stretch": "Add anomaly alerts and write aggregates to the lakehouse as Iceberg.",
+  "learning_path": {
+    "name": "Real-time systems",
+    "previous": "cdc",
+    "next": "otel"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

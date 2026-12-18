@@ -1,0 +1,312 @@
+{
+  "spec_version": "1.2",
+  "id": "iac",
+  "title": "Cost-capped cloud deploy with IaC",
+  "area": "Platform & ops",
+  "level": "Starter",
+  "time": "1–2 weekends",
+  "cost": "$0–15 a month",
+  "cost_band": "low",
+  "summary": "Deploy one finished project to a real cloud with infrastructure as code, CI/CD and budget alarms that stop surprises.",
+  "why": "Deploying to a real cloud with infrastructure as code, keyless CI and budget guardrails is a baseline skill, and doing it on a tight budget teaches cost awareness that many engineers lack.",
+  "technologies": [
+    "OpenTofu / Terraform",
+    "GitHub Actions",
+    "Cloud Run / Lambda",
+    "AWS Budgets",
+    "Docker"
+  ],
+  "learning_goals": [
+    "IaC modules, state and environments",
+    "CI/CD with OIDC instead of long-lived keys",
+    "Cost governance and free-tier limits"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A budget alert (and ideally an action) set up before anything else",
+      "needs_real_run": true,
+      "evidence": "Budget as code in infra/ (google_billing_budget or aws_budgets_budget) or, if created by hand, a CLI export in results/cost/DATE-budget.json; docs/adr on cost limits",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Budget planned, not created",
+        "met": "Budget with alerts at 50, 80 and 100% exists before the first deploy",
+        "exceeded": "Automated action (such as disabling billing or scaling to zero) on breach"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "One finished project deployed to a serverless container platform with OpenTofu or Terraform",
+      "needs_real_run": true,
+      "evidence": "infra/ modules; results/runs/DATE-apply.log; app reachable",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Deployed by hand",
+        "met": "Service deployed by OpenTofu or Terraform from the repo",
+        "exceeded": "Modules with variables, outputs and tests"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Separate dev and prod environments from the same modules, with remote state",
+      "needs_real_run": true,
+      "evidence": "Remote state backend config; envs/dev and envs/prod variables",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One environment",
+        "met": "Dev and prod from the same modules with remote state and locking",
+        "exceeded": "Promotion from dev to prod automated"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "GitHub Actions deploying through OIDC, with no long-lived cloud keys",
+      "needs_real_run": true,
+      "evidence": ".github/workflows/deploy.yml with OIDC; no keys in repository secrets",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "CI uses stored keys",
+        "met": "Plan on pull request, apply on merge, via OIDC only",
+        "exceeded": "Policy checks block risky plans"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Guardrails",
+      "description": "Account setup, MFA, a $20 budget with alerts at 50%, 80% and 100%.",
+      "finished_when": "Budget alerts at 50, 80 and 100% exist as code in infra/ or as a CLI export in results/cost/."
+    },
+    {
+      "id": "M2",
+      "title": "First apply",
+      "description": "A container service plus registry in one module; deploy by hand.",
+      "finished_when": "results/runs/DATE-apply.log shows a first apply from the repo, and the service URL answers."
+    },
+    {
+      "id": "M3",
+      "title": "Environments",
+      "description": "Remote state, dev and prod variable files, outputs.",
+      "finished_when": "envs/dev and envs/prod use the same modules, with a remote state backend and locking configured."
+    },
+    {
+      "id": "M4",
+      "title": "CI/CD",
+      "description": "OIDC trust between GitHub and the cloud; plan on pull request, apply on merge.",
+      "finished_when": "results/runs/ holds a CI plan log from a pull request and an apply log from a merge, both authenticated through OIDC."
+    },
+    {
+      "id": "M5",
+      "title": "Policy",
+      "description": "Checkov or OPA checks on every plan; tear-down command documented.",
+      "finished_when": "A Checkov or OPA step runs on every plan in CI, and README documents the tear-down command."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "The monthly bill is predictable and under your budget",
+      "needs_real_run": true,
+      "evidence": "results/cost/ monthly cost export (CLI or billing export) showing spend under budget"
+    },
+    {
+      "id": "D2",
+      "text": "Merging to main deploys with no stored cloud keys",
+      "needs_real_run": true,
+      "evidence": ".github/workflows/deploy.yml with permissions id-token: write and no secrets.* cloud keys; results/runs/ log of a deploy on merge"
+    },
+    {
+      "id": "D3",
+      "text": "tofu destroy removes everything cleanly",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-destroy.log with nothing left behind"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Create the budget alert first, in your cloud console's billing section.",
+      "code": null
+    },
+    {
+      "step": 2,
+      "text": "Install OpenTofu and initialise a project.",
+      "code": "brew install opentofu   # or see opentofu.org/docs/intro/install\nmkdir infra && cd infra && tofu init"
+    },
+    {
+      "step": 3,
+      "text": "Describe the service. Example for Google Cloud Run (Lambda or App Runner on AWS work too).",
+      "code": "resource \"google_cloud_run_v2_service\" \"app\" {\n  name     = \"rag-notes\"\n  location = \"europe-west1\"\n  deletion_protection = false  # otherwise tofu destroy refuses\n  template {\n    containers { image = var.image }\n    scaling { max_instance_count = 2 }\n  }\n}"
+    },
+    {
+      "step": 4,
+      "text": "Plan, apply and check cost the next day.",
+      "code": "tofu plan -out plan.bin\ntofu apply plan.bin"
+    },
+    {
+      "step": 5,
+      "text": "Replace any access keys in CI with GitHub's OIDC provider before the first automated deploy (on Google Cloud: Workload Identity Federation through google-github-actions/auth).",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "OpenTofu docs",
+      "url": "https://opentofu.org/docs/",
+      "note": "Language, state and modules.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M3",
+        "IaC language",
+        "state"
+      ]
+    },
+    {
+      "title": "Terraform tutorials",
+      "url": "https://developer.hashicorp.com/terraform/tutorials",
+      "note": "Hands-on tutorials that apply to OpenTofu too.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M3",
+        "hands-on"
+      ]
+    },
+    {
+      "title": "Security hardening with OpenID Connect (GitHub)",
+      "url": "https://docs.github.com/en/actions/security-for-github-actions/security-hardening-your-deployments/about-security-hardening-with-openid-connect",
+      "note": "Keyless deploys from Actions.",
+      "group": "Go deeper",
+      "covers": [
+        "M4",
+        "keyless CI"
+      ]
+    },
+    {
+      "title": "google_cloud_run_v2_service resource",
+      "url": "https://registry.terraform.io/providers/hashicorp/google/latest/docs/resources/cloud_run_v2_service",
+      "note": "Arguments used in the example.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "Cloud Run resource"
+      ]
+    },
+    {
+      "title": "Google Cloud budgets",
+      "url": "https://cloud.google.com/billing/docs/how-to/budgets",
+      "note": "Budget alerts if you deploy to GCP.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "budgets"
+      ]
+    },
+    {
+      "title": "google-github-actions/auth",
+      "url": "https://github.com/google-github-actions/auth",
+      "note": "Keyless deploys from Actions to GCP.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "GCP OIDC"
+      ]
+    },
+    {
+      "title": "Conftest (OPA)",
+      "url": "https://www.conftest.dev",
+      "note": "Policy checks on plans.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "policy"
+      ]
+    },
+    {
+      "title": "AWS Budgets",
+      "url": "https://docs.aws.amazon.com/cost-management/latest/userguide/budgets-managing-costs.html",
+      "note": "Budgets and alerts.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "budgets"
+      ]
+    },
+    {
+      "title": "Google Cloud Run",
+      "url": "https://cloud.google.com/run/docs",
+      "note": "Serverless containers.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "serverless containers"
+      ]
+    },
+    {
+      "title": "AWS Free Tier",
+      "url": "https://aws.amazon.com/free/",
+      "note": "What's free and for how long.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "free tier"
+      ]
+    },
+    {
+      "title": "Checkov",
+      "url": "https://www.checkov.io",
+      "note": "Policy checks for IaC.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "policy"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "State committed to Git",
+      "symptom_in_code": "terraform.tfstate in the repo"
+    },
+    {
+      "pitfall": "Long-lived keys in CI",
+      "symptom_in_code": "Cloud access keys stored as repository secrets"
+    },
+    {
+      "pitfall": "Destroy blocked by protection",
+      "symptom_in_code": "google_cloud_run_v2_service without deletion_protection = false; destroy fails"
+    },
+    {
+      "pitfall": "Unbounded scaling",
+      "symptom_in_code": "No max instance count on the service"
+    },
+    {
+      "pitfall": "OIDC trust that's too broad",
+      "symptom_in_code": "The trust condition doesn't pin the repository and branch (sub claim or attribute condition), so any workflow in the org can deploy"
+    }
+  ],
+  "questions": [
+    "Why must state be stored remotely with locking?",
+    "How does OIDC remove the need for stored cloud keys?",
+    "What can a budget alert not protect you from?",
+    "How do you keep dev and prod from drifting apart?"
+  ],
+  "stretch": "Add policy checks (Checkov or OPA) to the pipeline.",
+  "learning_path": {
+    "name": "Architect's track",
+    "previous": "chaos",
+    "next": null
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

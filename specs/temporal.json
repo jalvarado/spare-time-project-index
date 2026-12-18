@@ -1,0 +1,253 @@
+{
+  "spec_version": "1.2",
+  "id": "temporal",
+  "title": "Durable workflows with Temporal",
+  "area": "Software architecture",
+  "level": "Intermediate",
+  "time": "2 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Model a long-running process (order fulfilment, a data backfill, a user onboarding) as code that survives crashes and deploys.",
+  "why": "Long-running processes with retries, timeouts and compensation are usually built from queues, cron jobs and status columns, and they break in subtle ways. Durable execution makes that logic plain code, and learning it changes how you design workflows.",
+  "technologies": [
+    "Temporal",
+    "Python / Go / TypeScript SDK",
+    "Postgres"
+  ],
+  "learning_goals": [
+    "Workflow-as-code and determinism",
+    "Retries, timeouts and compensations",
+    "Versioning running workflows"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "An order-fulfilment (or data backfill) workflow with 4–6 activities",
+      "needs_real_run": false,
+      "evidence": "workflows/ and activities/ code; worker; tests with the Temporal test environment",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Fewer than 4 activities",
+        "met": "A 4–6 activity workflow that completes end to end",
+        "exceeded": "Child workflows or continue-as-new for long histories"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Retries, timeouts and a compensation path when a step fails permanently",
+      "needs_real_run": false,
+      "evidence": "Retry policies and timeouts in code; tests/test_compensation.py forcing a permanent failure",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Retries only",
+        "met": "Timeouts and retries on every activity, and compensation on permanent failure, tested",
+        "exceeded": "Non-retryable error types modelled explicitly"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Signals and queries to interact with running workflows, and a timer that waits days",
+      "needs_real_run": false,
+      "evidence": "Signal and query handlers; a timer; tests/test_interaction.py using time skipping",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One of signal, query or timer",
+        "met": "Cancel signal, status query and a multi-day timer, tested with time skipping",
+        "exceeded": "Updates (validated signals) as well"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Safe deployment of a changed workflow while old runs are in flight",
+      "needs_real_run": true,
+      "evidence": "Versioning or patching in code; results/runs/DATE-versioning.md with old and new runs",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Change deployed without versioning",
+        "met": "An old run finishes on old logic after a new version deploys",
+        "exceeded": "Replay tests in CI against saved histories"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Hello workflow",
+      "description": "Dev server, one workflow, one activity, a worker.",
+      "finished_when": "README How to run starts the dev server and worker, and the hello-workflow test passes."
+    },
+    {
+      "id": "M2",
+      "title": "Real flow",
+      "description": "Reserve stock, charge card, ship, notify. Each step is an activity with a retry policy. Kill the worker mid-run, restart it and watch the order finish.",
+      "finished_when": "The workflow completes end to end in tests, and results/runs/DATE-worker-kill.md shows a run finishing after a worker restart."
+    },
+    {
+      "id": "M3",
+      "title": "Compensation",
+      "description": "Refund and release stock when shipping fails.",
+      "finished_when": "tests/test_compensation.py forces a permanent shipping failure and asserts refund and stock release."
+    },
+    {
+      "id": "M4",
+      "title": "Interaction",
+      "description": "Signal to cancel, query for status, a timer for 'ship within 3 days'.",
+      "finished_when": "tests/test_interaction.py covers the cancel signal, status query and a 3-day timer using time skipping."
+    },
+    {
+      "id": "M5",
+      "title": "Versioning",
+      "description": "Change the workflow with runs in progress; use versioning or patching.",
+      "finished_when": "results/runs/DATE-versioning.md shows an old run finishing on old logic after the new version deployed."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "Killing the worker mid-workflow and restarting finishes the order",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-worker-kill.md with the workflow id and final state"
+    },
+    {
+      "id": "D2",
+      "text": "A permanent failure triggers compensation every time",
+      "needs_real_run": false,
+      "evidence": "tests/test_compensation.py"
+    },
+    {
+      "id": "D3",
+      "text": "You deployed a workflow change without breaking runs in flight",
+      "needs_real_run": true,
+      "evidence": "results/runs/ versioning record"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Install the Temporal CLI (brew install temporal, or the script below, which puts it in ~/.temporalio/bin) and run the dev server. The web UI is at http://localhost:8233.",
+      "code": "curl -sSf https://temporal.download/cli.sh | sh\nexport PATH=\"$HOME/.temporalio/bin:$PATH\"\ntemporal server start-dev"
+    },
+    {
+      "step": 2,
+      "text": "Install the Python SDK (or Go, Java, TypeScript, .NET).",
+      "code": "uv init fulfilment && cd fulfilment\nuv add temporalio"
+    },
+    {
+      "step": 3,
+      "text": "Start from the official samples.",
+      "code": "git clone https://github.com/temporalio/samples-python.git"
+    },
+    {
+      "step": 4,
+      "text": "Write the workflow as ordinary code and keep all I/O in activities (reserve_stock and friends are @activity.defn functions you write).",
+      "code": "from datetime import timedelta\nfrom temporalio import workflow\nfrom temporalio.exceptions import ActivityError\n\n@workflow.defn\nclass Fulfil:\n    @workflow.run\n    async def run(self, order_id: str) -> str:\n        opts = dict(start_to_close_timeout=timedelta(seconds=30))\n        await workflow.execute_activity(reserve_stock, order_id, **opts)\n        try:\n            await workflow.execute_activity(charge_card, order_id, **opts)\n        except ActivityError:\n            await workflow.execute_activity(release_stock, order_id, **opts)\n            raise\n        return \"done\""
+    }
+  ],
+  "reading": [
+    {
+      "title": "Temporal documentation",
+      "url": "https://docs.temporal.io",
+      "note": "Concepts: workflows, activities, workers.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M2",
+        "concepts"
+      ]
+    },
+    {
+      "title": "Temporal courses",
+      "url": "https://learn.temporal.io",
+      "note": "Free self-paced courses.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "courses"
+      ]
+    },
+    {
+      "title": "Sagas (Garcia-Molina and Salem, 1987)",
+      "url": "https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf",
+      "note": "Compensating transactions.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "compensation"
+      ]
+    },
+    {
+      "title": "Temporal Python SDK guide",
+      "url": "https://docs.temporal.io/develop/python",
+      "note": "Signals, queries, timers and versioning.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "M4",
+        "M5",
+        "SDK features",
+        "versioning"
+      ]
+    },
+    {
+      "title": "Python samples",
+      "url": "https://github.com/temporalio/samples-python",
+      "note": "Working examples to copy.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M2",
+        "examples"
+      ]
+    },
+    {
+      "title": "Temporal CLI",
+      "url": "https://docs.temporal.io/cli",
+      "note": "Dev server and workflow commands.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "dev server"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Non-determinism in workflow code",
+      "symptom_in_code": "datetime.now(), random or network calls inside workflow functions"
+    },
+    {
+      "pitfall": "No timeouts",
+      "symptom_in_code": "Activities without start_to_close_timeout"
+    },
+    {
+      "pitfall": "Huge payloads in history",
+      "symptom_in_code": "Whole documents passed as activity arguments"
+    },
+    {
+      "pitfall": "Unversioned changes",
+      "symptom_in_code": "Workflow logic edited with runs in flight and no patch or version"
+    }
+  ],
+  "questions": [
+    "Why must workflow code be deterministic?",
+    "What's the difference between a retryable and non-retryable failure?",
+    "How does Temporal resume a workflow after a worker crash?",
+    "How do you change workflow code safely while old runs exist?"
+  ],
+  "stretch": "Compare the same flow built on a queue plus a state table.",
+  "learning_path": {
+    "name": "Architect's track",
+    "previous": "contracts",
+    "next": "tenant"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

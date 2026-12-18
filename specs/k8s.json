@@ -1,0 +1,307 @@
+{
+  "spec_version": "1.2",
+  "id": "k8s",
+  "title": "GitOps Kubernetes platform at home",
+  "area": "Platform & ops",
+  "level": "Intermediate",
+  "time": "2–3 weekends",
+  "cost": "$0 local, ~$10–25 on a cheap VPS",
+  "cost_band": "low",
+  "summary": "Run your other projects on a small cluster where everything is declared in Git and deployed automatically.",
+  "why": "GitOps (desired state in Git, reconciled automatically) is how most teams run Kubernetes now. Running your own small platform gives you a place to deploy every other project and teaches the operating model.",
+  "technologies": [
+    "k3s / kind",
+    "Argo CD",
+    "Helm",
+    "cert-manager",
+    "Sealed Secrets"
+  ],
+  "learning_goals": [
+    "GitOps and declarative operations",
+    "Secrets and certificate handling",
+    "Platform thinking: golden paths for apps"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A local cluster (kind or k3d) or a single-node k3s on a cheap VPS",
+      "needs_real_run": true,
+      "evidence": "Cluster creation script or config (kind.yaml, k3s install notes); README How to run",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Cluster created by hand, no script",
+        "met": "Cluster created from a script in the repo",
+        "exceeded": "Also reproducible on a VPS"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Argo CD deploying everything from a Git repo, including Argo CD itself",
+      "needs_real_run": true,
+      "evidence": "platform/ repo layout; app-of-apps manifests; Argo CD managing itself",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Some apps applied by hand",
+        "met": "Everything, including Argo CD, managed from Git",
+        "exceeded": "Sync waves and health checks configured"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "TLS with cert-manager and secrets in Git with Sealed Secrets",
+      "needs_real_run": true,
+      "evidence": "cert-manager issuer; SealedSecret manifests, and no kind: Secret manifests in the repo",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "TLS or secrets, not both",
+        "met": "TLS certificates issued and every secret sealed",
+        "exceeded": "Secret scanning blocks plain-text secrets in CI"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "A golden-path template that turns a new repo into a running app with one pull request",
+      "needs_real_run": true,
+      "evidence": "templates/ golden-path chart or ApplicationSet; README guide; a pull request that added an app",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Template exists, unused",
+        "met": "A new app deployed from one pull request using the template",
+        "exceeded": "Preview environments per pull request"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Cluster",
+      "description": "kind locally; optionally k3s on a VPS later.",
+      "finished_when": "scripts/create-cluster.sh (or kind.yaml) creates the cluster, and README How to run uses it."
+    },
+    {
+      "id": "M2",
+      "title": "Argo CD",
+      "description": "Install, then the app-of-apps pattern pointing at your platform repo.",
+      "finished_when": "platform/ holds the app-of-apps, and results/runs/ shows argocd app list with every app Synced."
+    },
+    {
+      "id": "M3",
+      "title": "Platform pieces",
+      "description": "Gateway API with a controller such as Envoy Gateway or Traefik (ingress-nginx has been retired), cert-manager, Sealed Secrets, metrics-server, all via Argo CD.",
+      "finished_when": "results/runs/ shows the Gateway, cert-manager and Sealed Secrets apps Healthy, with an issued certificate."
+    },
+    {
+      "id": "M4",
+      "title": "Apps",
+      "description": "Deploy two of your other projects with Helm or Kustomize (a sample app such as podinfo stands in if none is ready).",
+      "finished_when": "Two apps (two of your projects, or a sample app such as podinfo) deploy from Git and show Healthy in results/runs/."
+    },
+    {
+      "id": "M5",
+      "title": "Golden path",
+      "description": "A template chart and a short doc; preview environments per pull request as a stretch.",
+      "finished_when": "templates/ holds the golden-path chart, and a pull request that used it is linked in PROGRESS.md."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "Deleting the cluster and re-bootstrapping restores everything from Git",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-rebuild.md: cluster deleted, bootstrap command, and the time until every Argo CD app is Healthy and Synced (target under 15 minutes)"
+    },
+    {
+      "id": "D2",
+      "text": "No plain-text secrets in the repo",
+      "needs_real_run": false,
+      "evidence": "No kind: Secret manifests in the repo, and a gitleaks (or similar) report in results/runs/ with no findings"
+    },
+    {
+      "id": "D3",
+      "text": "A new app goes live with one pull request",
+      "needs_real_run": true,
+      "evidence": "The pull request that added an app, linked in PROGRESS.md, and a results/runs/ Argo CD status showing the new app Healthy"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Create a cluster.",
+      "code": "kind create cluster --name lab"
+    },
+    {
+      "step": 2,
+      "text": "Install Argo CD.",
+      "code": "kubectl create namespace argocd\nkubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml"
+    },
+    {
+      "step": 3,
+      "text": "Get the admin password and open the UI at https://localhost:8080.",
+      "code": "kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath=\"{.data.password}\" | base64 -d; echo\nkubectl port-forward svc/argocd-server -n argocd 8080:443"
+    },
+    {
+      "step": 4,
+      "text": "Create a platform Git repo with an apps/ folder and one Application manifest pointing at it (app of apps).",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "OpenGitOps principles",
+      "url": "https://opengitops.dev",
+      "note": "The four principles, briefly.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "GitOps principles"
+      ]
+    },
+    {
+      "title": "Argo CD docs",
+      "url": "https://argo-cd.readthedocs.io",
+      "note": "Getting started and app-of-apps.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "Argo CD"
+      ]
+    },
+    {
+      "title": "Kubernetes The Hard Way",
+      "url": "https://github.com/kelseyhightower/kubernetes-the-hard-way",
+      "note": "Build a cluster by hand to see the parts.",
+      "group": "Go deeper",
+      "covers": [
+        "M1",
+        "cluster internals"
+      ]
+    },
+    {
+      "title": "CNCF platforms white paper",
+      "url": "https://tag-app-delivery.cncf.io/whitepapers/platforms/",
+      "note": "What a platform is for.",
+      "group": "Go deeper",
+      "covers": [
+        "M5",
+        "platform thinking"
+      ]
+    },
+    {
+      "title": "Helm",
+      "url": "https://helm.sh/docs/",
+      "note": "Packaging apps for the cluster.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "M5",
+        "packaging"
+      ]
+    },
+    {
+      "title": "Gateway API",
+      "url": "https://gateway-api.sigs.k8s.io",
+      "note": "The successor to Ingress.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "traffic routing"
+      ]
+    },
+    {
+      "title": "Argo CD cluster bootstrapping (app of apps)",
+      "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/cluster-bootstrapping/",
+      "note": "The app-of-apps pattern.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "app of apps"
+      ]
+    },
+    {
+      "title": "Argo CD pull request generator",
+      "url": "https://argo-cd.readthedocs.io/en/stable/operator-manual/applicationset/Generators-Pull-Request/",
+      "note": "Preview environments per PR.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "preview environments"
+      ]
+    },
+    {
+      "title": "kind",
+      "url": "https://kind.sigs.k8s.io",
+      "note": "Kubernetes in Docker.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "local cluster"
+      ]
+    },
+    {
+      "title": "k3s",
+      "url": "https://docs.k3s.io",
+      "note": "Lightweight Kubernetes for a VPS.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "VPS cluster"
+      ]
+    },
+    {
+      "title": "cert-manager",
+      "url": "https://cert-manager.io/docs/",
+      "note": "Certificates.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "certificates"
+      ]
+    },
+    {
+      "title": "Sealed Secrets",
+      "url": "https://github.com/bitnami-labs/sealed-secrets",
+      "note": "Encrypted secrets in Git.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "secrets"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "kubectl apply outside Git",
+      "symptom_in_code": "Resources in the cluster with no manifest in the repo; drift in Argo CD"
+    },
+    {
+      "pitfall": "Secrets base64 encoded and committed",
+      "symptom_in_code": "kind: Secret manifests in the repo"
+    },
+    {
+      "pitfall": "Losing the Sealed Secrets key",
+      "symptom_in_code": "No backup of the controller key; secrets unreadable after rebuild"
+    },
+    {
+      "pitfall": "Using retired ingress-nginx",
+      "symptom_in_code": "New Ingress resources for ingress-nginx instead of Gateway API"
+    }
+  ],
+  "questions": [
+    "What makes a deployment GitOps rather than CI-driven?",
+    "How does Sealed Secrets keep secrets safe in a public repo?",
+    "What's the app-of-apps pattern for?",
+    "What should a golden path include, and what should it leave to teams?"
+  ],
+  "stretch": "Add preview environments per pull request.",
+  "learning_path": null,
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

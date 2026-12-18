@@ -1,0 +1,291 @@
+{
+  "spec_version": "1.2",
+  "id": "bench",
+  "title": "Engine shoot-out: DuckDB vs Polars vs Spark",
+  "area": "Data engineering",
+  "level": "Starter",
+  "time": "1–2 weekends",
+  "cost": "$0 (disk space)",
+  "cost_band": "free",
+  "summary": "Generate TPC-H at several scale factors and measure where single-node engines stop and distributed ones start to pay off.",
+  "why": "Single-node engines now handle data that used to need a cluster. Benchmarking them yourself teaches how vectorized, columnar execution works, and gives you evidence for the 'do we need Spark?' conversation.",
+  "technologies": [
+    "DuckDB",
+    "Polars",
+    "Apache Spark",
+    "DataFusion",
+    "TPC-H"
+  ],
+  "learning_goals": [
+    "Columnar, vectorized execution",
+    "Memory limits, spilling and out-of-core work",
+    "Reading query plans"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Generate TPC-H at scale factors 1, 10 and 30 as Parquet",
+      "needs_real_run": true,
+      "evidence": "scripts/gen_tpch.sh; results/bench/DATE-datasets.json with sizes and row counts",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One scale factor",
+        "met": "Scale factors 1, 10 and 30 generated",
+        "exceeded": "Also 100, or a skewed variant"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Run the 22 queries on DuckDB, Polars, DataFusion and Spark (local mode)",
+      "needs_real_run": true,
+      "evidence": "Per-engine query runners; results/bench/DATE-SF-times.csv",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Some engines or queries missing",
+        "met": "All 22 queries on all four engines, each the median of 3 warm runs after one warm-up, with failures recorded",
+        "exceeded": "5+ runs per query with variance reported, and cold-cache runs measured separately"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Measure time, peak memory and behaviour when data exceeds RAM",
+      "needs_real_run": true,
+      "evidence": "Peak memory captured; results/bench/DATE-memory.csv; notes on spills or out-of-memory errors",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Time only",
+        "met": "Time and peak memory for every run, out-of-memory points identified",
+        "exceeded": "Memory limits varied deliberately"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Explain the differences by reading query plans",
+      "needs_real_run": true,
+      "evidence": "plans/ with EXPLAIN output for the slowest queries; analysis in README",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Plans saved without analysis",
+        "met": "Differences on the slowest queries explained from plans",
+        "exceeded": "A change (setting or rewrite) proved from the plan"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Generate data",
+      "description": "DuckDB's tpch extension, exported to Parquet.",
+      "finished_when": "results/bench/DATE-datasets.json lists Parquet sizes and row counts for each scale factor, matching TPC-H's expected counts (lineitem is about 6 million rows per scale factor)."
+    },
+    {
+      "id": "M2",
+      "title": "Harness",
+      "description": "One script per engine; hyperfine or a Python timer; record peak RSS.",
+      "finished_when": "Each engine's runner writes a row with time and peak RSS for query 1 to results/bench/."
+    },
+    {
+      "id": "M3",
+      "title": "Run",
+      "description": "SF1 and SF10 everywhere; SF30 where it fits.",
+      "finished_when": "results/bench/DATE-SF-times.csv covers 22 queries × 4 engines at SF1 and SF10, plus SF30 runs or their recorded failures."
+    },
+    {
+      "id": "M4",
+      "title": "Explain",
+      "description": "Compare EXPLAIN output for the slowest queries.",
+      "finished_when": "plans/ holds annotated EXPLAIN output for the 3 slowest queries on each engine."
+    },
+    {
+      "id": "M5",
+      "title": "Publish",
+      "description": "A short write-up with charts.",
+      "finished_when": "README Results has the charts, hardware, versions, thread counts and exact commands."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "You know at what scale each engine runs out of memory on your machine",
+      "needs_real_run": true,
+      "evidence": "results/bench/ memory file showing each engine's out-of-memory point"
+    },
+    {
+      "id": "D2",
+      "text": "You can explain the slowest query's plan",
+      "needs_real_run": true,
+      "evidence": "plans/ and the README explanation"
+    },
+    {
+      "id": "D3",
+      "text": "The write-up has numbers someone else could reproduce",
+      "needs_real_run": false,
+      "evidence": "README with hardware, versions, thread counts and the exact commands"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Generate TPC-H SF10 with DuckDB and export it as Parquet.",
+      "code": "duckdb tpch.db -c \"INSTALL tpch; LOAD tpch; CALL dbgen(sf = 10);\nEXPORT DATABASE 'tpch_sf10' (FORMAT parquet);\""
+    },
+    {
+      "step": 2,
+      "text": "Install the engines. PySpark 4 needs a Java 17+ runtime installed (for example Eclipse Temurin).",
+      "code": "uv init engine-bench && cd engine-bench\nuv add duckdb polars datafusion pyspark"
+    },
+    {
+      "step": 3,
+      "text": "Borrow query implementations from the Polars benchmark repo rather than writing 22 queries four times.",
+      "code": "git clone https://github.com/pola-rs/polars-benchmark.git"
+    },
+    {
+      "step": 4,
+      "text": "Time each run with a fixed number of threads and warm-up runs, and note memory limits.",
+      "code": "hyperfine --warmup 1 \"uv run q1_duckdb.py\" \"uv run q1_polars.py\""
+    }
+  ],
+  "reading": [
+    {
+      "title": "MonetDB/X100: hyper-pipelining query execution (CIDR 2005)",
+      "url": "https://www.cidrdb.org/cidr2005/papers/P19.pdf",
+      "note": "The paper behind vectorized engines.",
+      "group": "Start here",
+      "covers": [
+        "M4",
+        "vectorized execution"
+      ]
+    },
+    {
+      "title": "CMU 15-445 Database Systems (Andy Pavlo)",
+      "url": "https://15445.courses.cs.cmu.edu",
+      "note": "Free lectures on storage and execution.",
+      "group": "Start here",
+      "covers": [
+        "M4",
+        "query execution"
+      ]
+    },
+    {
+      "title": "CMU 15-721 Advanced Database Systems",
+      "url": "https://15721.courses.cs.cmu.edu",
+      "note": "Modern analytical engines in depth.",
+      "group": "Go deeper",
+      "covers": [
+        "M4",
+        "analytical engines"
+      ]
+    },
+    {
+      "title": "ClickBench",
+      "url": "https://benchmark.clickhouse.com",
+      "note": "Public benchmark results to compare against.",
+      "group": "Go deeper",
+      "covers": [
+        "M5",
+        "published benchmarks"
+      ]
+    },
+    {
+      "title": "hyperfine",
+      "url": "https://github.com/sharkdp/hyperfine",
+      "note": "Command-line benchmarking.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "timing"
+      ]
+    },
+    {
+      "title": "TPC-H",
+      "url": "https://www.tpc.org/tpch/",
+      "note": "Specification.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "benchmark definition"
+      ]
+    },
+    {
+      "title": "DuckDB",
+      "url": "https://duckdb.org/docs/",
+      "note": "tpch extension and EXPLAIN ANALYZE.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M2",
+        "DuckDB"
+      ]
+    },
+    {
+      "title": "Polars",
+      "url": "https://docs.pola.rs",
+      "note": "Lazy API and streaming engine.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "Polars"
+      ]
+    },
+    {
+      "title": "Apache DataFusion",
+      "url": "https://datafusion.apache.org",
+      "note": "Rust query engine.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "DataFusion"
+      ]
+    },
+    {
+      "title": "Apache Spark",
+      "url": "https://spark.apache.org/docs/latest/",
+      "note": "Local mode configuration.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "Spark"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Timing data loading with the query",
+      "symptom_in_code": "File reading and query both inside the timed block for some engines but not others"
+    },
+    {
+      "pitfall": "Unequal thread counts",
+      "symptom_in_code": "Engines left at different default thread settings"
+    },
+    {
+      "pitfall": "Warm vs cold cache mixed",
+      "symptom_in_code": "No warm-up runs, or warm-up for some engines only"
+    },
+    {
+      "pitfall": "Missing Java for Spark",
+      "symptom_at_runtime": "PySpark failing with a Java gateway error"
+    }
+  ],
+  "questions": [
+    "Why are columnar, vectorized engines fast on analytical queries?",
+    "What happens when a hash join's build side doesn't fit in memory?",
+    "What makes a benchmark fair and reproducible?",
+    "At what point would you actually need a distributed engine?"
+  ],
+  "stretch": "Write it up as a blog post with charts; these get a lot of attention.",
+  "learning_path": {
+    "name": "Modern data platform",
+    "previous": null,
+    "next": "lake"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

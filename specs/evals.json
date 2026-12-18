@@ -1,0 +1,310 @@
+{
+  "spec_version": "1.2",
+  "id": "evals",
+  "title": "LLM evaluation harness",
+  "area": "AI & LLM apps",
+  "level": "Intermediate",
+  "time": "2 weekends",
+  "cost": "$0–10 API",
+  "cost_band": "low",
+  "summary": "Build golden datasets and automated checks so prompt or model changes are tested like code, run in CI on every PR.",
+  "why": "Teams shipping LLM features are bottlenecked on knowing whether a change made things better. Building an eval harness teaches you to turn fuzzy quality into numbers, and it's the skill most often missing in AI teams.",
+  "technologies": [
+    "DeepEval",
+    "pytest",
+    "G-Eval",
+    "GitHub Actions",
+    "LLM-as-judge"
+  ],
+  "learning_goals": [
+    "Designing eval sets and rubrics",
+    "Judge-model bias and agreement with humans",
+    "Regression testing for non-deterministic systems"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A versioned golden dataset of 50+ cases for one real task (for example your RAG app or a classifier)",
+      "needs_real_run": false,
+      "evidence": "eval/cases.csv in Git with 50+ rows and a source column; eval/README.md on how cases were collected",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Fewer than 50 cases, or mostly synthetic",
+        "met": "50+ labelled cases from real inputs, versioned",
+        "exceeded": "100+ cases with a held-out slice and documented category coverage"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Deterministic checks (contains, JSON schema, regex) plus model-graded rubrics",
+      "needs_real_run": false,
+      "evidence": "tests/test_*.py with plain asserts plus at least one GEval or built-in DeepEval metric",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Only one kind of check",
+        "met": "Deterministic checks run before model-graded ones on every case",
+        "exceeded": "Several rubrics with thresholds justified in an ADR"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "A CI job that runs on every pull request and fails on regression",
+      "needs_real_run": true,
+      "evidence": ".github/workflows/evals.yml running deepeval test run on a CI subset (eval/ci_subset.csv, about 10 cases) with a small or hosted judge; results/runs/ log of a failing run on a planted worse prompt",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Workflow exists but is run by hand",
+        "met": "Runs on every pull request and has failed on a planted regression",
+        "exceeded": "Posts a score summary to the pull request"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "A measured comparison of two models or prompts on quality, latency and cost",
+      "needs_real_run": true,
+      "evidence": "results/compare/DATE-models.csv with accuracy, p50/p95 latency and cost per 1,000 calls; the script that made it",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Quality only, or a single option",
+        "met": "Two or more models or prompts on all three measures",
+        "exceeded": "Three or more options and a cost-per-correct-answer chart in README"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Pick a task and collect cases",
+      "description": "Start from real inputs. Label expected outputs or grading criteria by hand; 50 good cases beat 500 synthetic ones.",
+      "finished_when": "eval/cases.csv has 50+ labelled rows, and eval/README.md explains where they came from."
+    },
+    {
+      "id": "M2",
+      "title": "Cheap checks first",
+      "description": "Assertions that need no model: format, required fields, banned phrases, length.",
+      "finished_when": "tests/test_deterministic.py runs with no model calls and fails on at least one known-bad output."
+    },
+    {
+      "id": "M3",
+      "title": "Model-graded checks",
+      "description": "G-Eval rubrics and DeepEval's built-in metrics, graded by a judge model. Hand-grade 30 outputs and measure how often the judge agrees with you.",
+      "finished_when": "A model-graded metric runs in tests/, and results/judge/ holds 30+ hand grades for the agreement check."
+    },
+    {
+      "id": "M4",
+      "title": "Automate",
+      "description": "Run deepeval test run in GitHub Actions; fail the pull request when any metric drops below its threshold. An 8B judge on a CPU runner is slow, so run a small subset (about 10 cases) in CI with a small or hosted judge, and the full suite locally.",
+      "finished_when": "results/runs/DATE-regression.log holds the failed CI run on a planted regression and the passing run after the revert, both linked in PROGRESS.md."
+    },
+    {
+      "id": "M5",
+      "title": "Compare",
+      "description": "Run the suite across models and prompts; chart accuracy against cost per 1,000 calls.",
+      "finished_when": "results/compare/DATE-models.csv covers quality, latency and cost for at least two options."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "A pull request that makes the prompt worse fails CI",
+      "needs_real_run": true,
+      "evidence": "Link in PROGRESS.md to the failed CI run, or results/runs/DATE-regression.log, for the planted worse prompt"
+    },
+    {
+      "id": "D2",
+      "text": "You know your judge's agreement rate with your own grading",
+      "needs_real_run": true,
+      "evidence": "results/judge/DATE-agreement.csv with 30+ hand grades beside judge grades and the agreement rate (aim for 80%+)"
+    },
+    {
+      "id": "D3",
+      "text": "You can say which model is cheapest per correct answer for this task",
+      "needs_real_run": true,
+      "evidence": "results/compare/ file and a README Results sentence naming the cheapest model per correct answer"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Create the project and install DeepEval with pytest.",
+      "code": "uv init my-evals && cd my-evals\nuv add deepeval pytest ollama"
+    },
+    {
+      "step": 2,
+      "text": "Pull a judge model. A local one through Ollama costs nothing; a stronger hosted judge usually agrees with your own grading more often. The test file passes the judge to each metric explicitly, so it also works in CI without extra setup.",
+      "code": "ollama pull llama3.1:8b"
+    },
+    {
+      "step": 3,
+      "text": "Keep the cases in cases.csv under version control.",
+      "code": "ticket,expected\nI was charged twice this month,billing\nHow do I export my data to CSV?,how-to\nThe app crashes when I upload a photo,bug"
+    },
+    {
+      "step": 4,
+      "text": "Write test_classifier.py: a cheap deterministic check first, then a G-Eval rubric graded by the judge. For an exact label the plain assert is enough on its own; the rubric shows the pattern you'll need for free-text outputs such as RAG answers.",
+      "code": "import csv, ollama, pytest\nfrom deepeval import assert_test\nfrom deepeval.metrics import GEval\nfrom deepeval.models import OllamaModel\nfrom deepeval.test_case import LLMTestCase, SingleTurnParams\n\nPROMPT = \"Classify this support ticket as billing, bug or how-to. Reply with one word.\\n\\n{ticket}\"\nCASES = list(csv.DictReader(open(\"cases.csv\")))\n\ndef classify(ticket: str, model: str = \"llama3.1:8b\") -> str:\n    r = ollama.chat(model=model, messages=[{\"role\": \"user\", \"content\": PROMPT.format(ticket=ticket)}])\n    return r[\"message\"][\"content\"].strip().lower()\n\njudge = OllamaModel(model=\"llama3.1:8b\")\n\ncorrect_label = GEval(\n    name=\"Correct label\",\n    criteria=\"The actual output names the same category as the expected output and nothing else.\",\n    evaluation_params=[SingleTurnParams.ACTUAL_OUTPUT, SingleTurnParams.EXPECTED_OUTPUT],\n    threshold=0.7,\n    model=judge,\n)\n\n@pytest.mark.parametrize(\"case\", CASES, ids=lambda c: c[\"ticket\"][:30])\ndef test_label(case):\n    output = classify(case[\"ticket\"])\n    assert output in {\"billing\", \"bug\", \"how-to\"}  # no judge needed\n    assert_test(LLMTestCase(input=case[\"ticket\"], actual_output=output,\n                            expected_output=case[\"expected\"]), [correct_label])"
+    },
+    {
+      "step": 5,
+      "text": "Run the suite. The same command goes in a GitHub Actions job, where any case below its threshold fails the pull request.",
+      "code": "uv run deepeval test run test_classifier.py"
+    },
+    {
+      "step": 6,
+      "text": "To compare models, parametrize the model name as well and log the score, latency and cost of each run. For the RAG project, swap G-Eval for DeepEval's FaithfulnessMetric and AnswerRelevancyMetric. Hand-grade 30 outputs to measure how often the judge agrees with you.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "Your AI product needs evals (Hamel Husain)",
+      "url": "https://hamel.dev/blog/posts/evals/",
+      "note": "The case for evals and a practical workflow.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M3",
+        "eval workflow"
+      ]
+    },
+    {
+      "title": "Patterns for building LLM-based systems (Eugene Yan)",
+      "url": "https://eugeneyan.com/writing/llm-patterns/",
+      "note": "Evals, RAG, guardrails and more in one long read.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M3",
+        "eval patterns"
+      ]
+    },
+    {
+      "title": "Create strong empirical evaluations (Claude docs)",
+      "url": "https://platform.claude.com/docs/en/test-and-evaluate/develop-tests",
+      "note": "Designing test cases and graders.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M2",
+        "test case design"
+      ]
+    },
+    {
+      "title": "Who Validates the Validators? (Shankar et al., 2024)",
+      "url": "https://arxiv.org/abs/2404.12272",
+      "note": "Aligning LLM judges with human grading.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "judge alignment"
+      ]
+    },
+    {
+      "title": "Judging LLM-as-a-Judge (Zheng et al., 2023)",
+      "url": "https://arxiv.org/abs/2306.05685",
+      "note": "Judge biases: position, verbosity, self-preference.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "judge bias"
+      ]
+    },
+    {
+      "title": "G-Eval (Liu et al., 2023)",
+      "url": "https://arxiv.org/abs/2303.16634",
+      "note": "The rubric-plus-reasoning method behind DeepEval's GEval metric.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "G-Eval"
+      ]
+    },
+    {
+      "title": "pytest parametrize",
+      "url": "https://docs.pytest.org/en/stable/how-to/parametrize.html",
+      "note": "One test per case from your CSV.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "parametrized tests"
+      ]
+    },
+    {
+      "title": "GitHub Actions",
+      "url": "https://docs.github.com/en/actions",
+      "note": "Running the suite on every pull request.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "CI"
+      ]
+    },
+    {
+      "title": "DeepEval docs",
+      "url": "https://deepeval.com/docs/getting-started",
+      "note": "Test cases, metrics, datasets and CI.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "M3",
+        "M4",
+        "metrics",
+        "test runs"
+      ]
+    },
+    {
+      "title": "DeepEval on GitHub",
+      "url": "https://github.com/confident-ai/deepeval",
+      "note": "Source, examples and the metric list.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "metric list"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Judging with the model under test",
+      "symptom_in_code": "The metric's OllamaModel uses the same model name as classify(); scores look suspiciously high"
+    },
+    {
+      "pitfall": "Cases written to match current outputs",
+      "symptom_in_code": "Expected values copied from a recent run; every prompt change fails the same cases"
+    },
+    {
+      "pitfall": "Thresholds picked without calibration",
+      "symptom_in_code": "threshold=0.5 everywhere and no file in results/judge/"
+    },
+    {
+      "pitfall": "Flaky results blamed on the prompt",
+      "symptom_in_code": "Temperature unset; the same commit passes and fails in CI"
+    },
+    {
+      "pitfall": "Calibrating the judge on the cases it's scored on",
+      "symptom_in_code": "Rubric wording tuned on the same hand-graded outputs used to report agreement"
+    }
+  ],
+  "questions": [
+    "Why run deterministic checks before model-graded ones?",
+    "Your judge agrees with you 65% of the time. What do you change first?",
+    "How would you notice that your eval set no longer reflects real inputs?",
+    "Why is cost per correct answer a better comparison than cost per call?"
+  ],
+  "stretch": "Compare a local 8B model with a hosted frontier model on cost per correct answer.",
+  "learning_path": {
+    "name": "AI engineer",
+    "previous": "search",
+    "next": "llmops"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

@@ -1,0 +1,279 @@
+{
+  "spec_version": "1.2",
+  "id": "tenant",
+  "title": "Multi-tenant SaaS skeleton",
+  "area": "Software architecture",
+  "level": "Advanced",
+  "time": "3–4 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "A small B2B app with tenant isolation, SSO, roles and per-tenant rate limits, built to the standard you'd ship.",
+  "why": "Multi-tenancy decisions (isolation model, auth, limits) are expensive to change later and come up in almost every B2B system. Building a skeleton properly teaches security boundaries you can reuse.",
+  "technologies": [
+    "Postgres row-level security",
+    "Keycloak / Zitadel",
+    "OIDC",
+    "Redis rate limiting",
+    "OpenFGA"
+  ],
+  "learning_goals": [
+    "Tenancy models: shared, schema, database",
+    "AuthN vs AuthZ, relationship-based access",
+    "Noisy-neighbour protection"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Tenant isolation enforced in the database with Postgres row-level security",
+      "needs_real_run": false,
+      "evidence": "Migrations enabling and forcing RLS; app role without bypass; tests/test_isolation.py",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "RLS on some tables",
+        "met": "Every tenant table has RLS, the app role can't bypass it, and tests prove isolation",
+        "exceeded": "Isolation tests generated for every table automatically"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Single sign-on through OIDC with Keycloak or Zitadel, with tenant and roles in the token",
+      "needs_real_run": false,
+      "evidence": "Realm export in auth/ (no secrets); token mapper config; tests/test_auth.py for the middleware",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Login works, tenant not in token",
+        "met": "Tenant and roles come from the token into request context",
+        "exceeded": "Multiple identity providers per tenant"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Fine-grained permissions with OpenFGA (relationship-based access)",
+      "needs_real_run": false,
+      "evidence": "OpenFGA model in authz/; tests/test_authz.py for check calls; README examples",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Model written but not enforced",
+        "met": "Every protected endpoint checks OpenFGA, tested",
+        "exceeded": "Relationship changes audited"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Per-tenant rate limits and a usage meter",
+      "needs_real_run": true,
+      "evidence": "Rate limiter code; usage table; results/runs/DATE-noisy-tenant.md load test",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Limits without metering",
+        "met": "Per-tenant limits and daily usage counts",
+        "exceeded": "Limits configurable per plan"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Choose a model",
+      "description": "ADR comparing shared tables, schema per tenant and database per tenant; start with shared tables plus RLS.",
+      "finished_when": "docs/adr/0001 compares the three tenancy models and picks one."
+    },
+    {
+      "id": "M2",
+      "title": "RLS",
+      "description": "Every query runs as a non-owner role with app.tenant_id set per request; test that cross-tenant reads return nothing.",
+      "finished_when": "tests/test_isolation.py passes, connecting as the non-owner app role."
+    },
+    {
+      "id": "M3",
+      "title": "Auth",
+      "description": "OIDC login; map the token's tenant and roles into the request context.",
+      "finished_when": "tests/test_auth.py shows tenant and roles from a token reaching the request context."
+    },
+    {
+      "id": "M4",
+      "title": "Authorization",
+      "description": "OpenFGA model for projects, members and viewers.",
+      "finished_when": "tests/test_authz.py shows every protected endpoint calling OpenFGA."
+    },
+    {
+      "id": "M5",
+      "title": "Limits and metering",
+      "description": "Token-bucket limits per tenant in Redis; count usage per tenant per day.",
+      "finished_when": "results/runs/DATE-noisy-tenant.md shows limits holding under load, and the usage table has daily counts."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "A cross-tenant test suite passes against every endpoint",
+      "needs_real_run": false,
+      "evidence": "tests/test_isolation.py covering every endpoint, passing"
+    },
+    {
+      "id": "D2",
+      "text": "Removing a user's relationship in OpenFGA removes their access immediately",
+      "needs_real_run": false,
+      "evidence": "tests/test_authz.py removing a relationship and asserting access denied on the next request"
+    },
+    {
+      "id": "D3",
+      "text": "One noisy tenant can't slow down the others",
+      "needs_real_run": true,
+      "evidence": "results/runs/ noisy-tenant load test showing other tenants' p95 latency within 20% of their baseline"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Enable row-level security on tenant tables. Use a role that is neither superuser nor table owner, because those bypass RLS by default.",
+      "code": "CREATE TABLE projects (id uuid PRIMARY KEY, tenant_id uuid NOT NULL, name text);\nALTER TABLE projects ENABLE ROW LEVEL SECURITY;\nCREATE POLICY tenant_isolation ON projects\n  USING (tenant_id = current_setting('app.tenant_id', true)::uuid);  -- unset tenant: no rows, not an error\nALTER TABLE projects FORCE ROW LEVEL SECURITY;  -- applies to the table owner too\nCREATE ROLE app LOGIN PASSWORD 'app';\nGRANT SELECT, INSERT, UPDATE, DELETE ON projects TO app;"
+    },
+    {
+      "step": 2,
+      "text": "Set the tenant for each request inside its transaction.",
+      "code": "BEGIN;\nSELECT set_config('app.tenant_id', '7f0c...', true);\nSELECT * FROM projects;  -- only this tenant's rows\nCOMMIT;"
+    },
+    {
+      "step": 3,
+      "text": "Run Keycloak for login.",
+      "code": "docker run -d -p 8080:8080 -e KC_BOOTSTRAP_ADMIN_USERNAME=admin \\\n  -e KC_BOOTSTRAP_ADMIN_PASSWORD=admin quay.io/keycloak/keycloak:latest start-dev"
+    },
+    {
+      "step": 4,
+      "text": "Run OpenFGA on other ports and write your first authorization model in its playground.",
+      "code": "docker run -d -p 8081:8080 -p 3001:3000 openfga/openfga run"
+    },
+    {
+      "step": 5,
+      "text": "Write a test that logs in as tenant A and tries to read tenant B's data through every endpoint.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "SaaS tenant isolation strategies (AWS whitepaper)",
+      "url": "https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html",
+      "note": "Silo, pool and bridge models.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "tenancy models"
+      ]
+    },
+    {
+      "title": "Row security policies (Postgres docs)",
+      "url": "https://www.postgresql.org/docs/current/ddl-rowsecurity.html",
+      "note": "RLS details and pitfalls.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "row-level security"
+      ]
+    },
+    {
+      "title": "Zanzibar: Google's authorization system",
+      "url": "https://research.google/pubs/zanzibar-googles-consistent-global-authorization-system/",
+      "note": "The model behind OpenFGA.",
+      "group": "Go deeper",
+      "covers": [
+        "M4",
+        "relationship-based access"
+      ]
+    },
+    {
+      "title": "OAuth 2.0 Simplified",
+      "url": "https://www.oauth.com",
+      "note": "Flows, tokens and PKCE.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "OAuth and OIDC"
+      ]
+    },
+    {
+      "title": "Zitadel",
+      "url": "https://zitadel.com/docs",
+      "note": "Alternative identity provider.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "identity provider"
+      ]
+    },
+    {
+      "title": "Scaling your API with rate limiters (Stripe)",
+      "url": "https://stripe.com/blog/rate-limiters",
+      "note": "Token buckets and load shedding per tenant.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "rate limiting"
+      ]
+    },
+    {
+      "title": "Keycloak",
+      "url": "https://www.keycloak.org/documentation",
+      "note": "Realms, clients, token mappers.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "identity provider"
+      ]
+    },
+    {
+      "title": "OpenFGA",
+      "url": "https://openfga.dev/docs",
+      "note": "Modelling and checks.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "authorization model"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Testing as a superuser",
+      "symptom_in_code": "Tests connect as postgres, which bypasses RLS, so isolation tests pass trivially"
+    },
+    {
+      "pitfall": "Tenant id from the request body",
+      "symptom_in_code": "tenant_id read from JSON input instead of the verified token"
+    },
+    {
+      "pitfall": "Tenant setting leaking between requests",
+      "symptom_in_code": "set_config(..., false) on pooled connections"
+    },
+    {
+      "pitfall": "Authorization only in the UI",
+      "symptom_in_code": "Buttons hidden but API endpoints unchecked"
+    },
+    {
+      "pitfall": "RLS that only filters reads",
+      "symptom_in_code": "Policies created FOR SELECT only, or an INSERT/UPDATE policy with a loose WITH CHECK, so a request can write rows with another tenant's id"
+    }
+  ],
+  "questions": [
+    "What are the trade-offs between shared tables, schema per tenant and database per tenant?",
+    "Why must the tenant come from the token, not the request?",
+    "How does relationship-based access differ from role-based access?",
+    "How do you stop one tenant's traffic from hurting others?"
+  ],
+  "stretch": "Add per-tenant usage metering and a billing export.",
+  "learning_path": {
+    "name": "Architect's track",
+    "previous": "temporal",
+    "next": "chaos"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

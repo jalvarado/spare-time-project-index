@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spare-time project index</title>
+<meta name="claude:search" content="A filterable index of hands-on side projects for keeping current in AI, data engineering and software architecture, each tagged with technologies, learning goals, difficulty, time and monthly cost. Filter by area, level, cost or technology, or search, then open any project for a full guide with goals, milestones, getting-started commands and links to reading and documentation. Each guide also has a rubric per goal with the repo evidence that proves it, milestone finish checks, common pitfalls, questions to test understanding, and a machine-readable JSON or Markdown spec. Suggested learning paths chain projects together. Looks like a transit-map style catalogue with green header and project cards.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0f1715);--ink:light-dark(#14201d,#e8efe9);--mut:light-dark(#4d5c58,#a5b4ae);--line:light-dark(#dde4e1,#25332f);--card:light-dark(#fff,#15201d);--hd:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--chip:light-dark(#eef3f1,#1d2a27)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+header{background:var(--hd);color:#fff}
+h1{font-size:clamp(32px,5vw,52px);max-width:16ch}
+header p{max-width:62ch;color:var(--lime);margin:14px 0 0;font-size:17px}
+.figs{display:flex;flex-wrap:wrap;gap:0;margin-top:28px;border-top:1px solid #ffffff40}
+.figs div{flex:1 1 140px;padding:14px 18px 0 0}
+.figs b{display:block;font:700 clamp(28px,4vw,40px)/1 "Inter Tight",sans-serif;color:var(--lime)}
+.figs span{font-size:14px;color:#d6e6df}
+.areas{display:flex;flex-wrap:wrap;gap:8px;margin-top:26px}
+.areas button{background:#ffffff14;color:#fff;border:1px solid #ffffff40}
+.areas button[aria-pressed=true]{background:var(--lime);color:var(--hd);border-color:var(--lime)}
+button,select,input{font:inherit;font-size:16px;min-height:44px;border-radius:999px;padding:0 16px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding-block:12px}
+.bar .in{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar input[type=search]{flex:1 1 240px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:text}
+.bar select{border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.bar label.tg{display:flex;align-items:center;gap:8px;min-height:44px;font-size:15px;cursor:pointer}
+.bar label.tg input{min-height:0;width:20px;height:20px;accent-color:var(--hd)}
+.tagf{display:none;align-items:center;gap:8px;font-size:15px}
+.tagf.on{display:flex}
+.tagf button{background:var(--hd);color:#fff;border:0;min-height:36px}
+#count{font-size:14px;color:var(--mut);margin-left:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:18px}
+article{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px}
+article .top{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut)}
+.ar{display:inline-flex;align-items:center;gap:7px;font-weight:600;color:var(--ink)}
+.ar i{width:11px;height:11px;border-radius:50%;display:inline-block;flex:none}
+h3{font-size:21px}
+article p{margin:0}
+.meta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--mut)}
+.meta b{color:var(--ink);font-weight:600}
+.cost0 b{color:light-dark(#2f7d32,#9fdc8f)}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags button{min-height:32px;padding:0 11px;font-size:13px;background:var(--chip);color:var(--ink);border:1px solid transparent}
+.tags button:hover{border-color:var(--hd)}
+h4{margin:2px 0 0;font-size:14px;font-weight:600}
+ul{margin:0;padding-left:20px}
+li{margin:2px 0;font-size:15px}
+.st{font-size:14px;color:var(--mut);border-top:1px dashed var(--line);padding-top:10px}
+.st b{color:var(--ink)}
+.empty{padding:40px 0;color:var(--mut);display:none}
+section.paths{background:light-dark(#f2f6f4,#121c19);border-top:1px solid var(--line)}
+h2{font-size:clamp(26px,3.4vw,36px);margin-bottom:8px}
+.lead{color:var(--mut);max-width:65ch;margin:0 0 24px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:18px}
+.path{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px}
+.path h3{font-size:19px;margin-bottom:6px}
+.path p{margin:0 0 14px;font-size:15px;color:var(--mut)}
+.path ol{list-style:none;padding:0;margin:0;position:relative}
+.path ol::before{content:"";position:absolute;left:8px;top:10px;bottom:10px;width:3px;background:var(--hd);border-radius:2px}
+:root[data-theme=dark] .path ol::before{background:var(--lime)}
+.path li{position:relative;padding:0 0 12px 30px;font-size:15px}
+.path li::before{content:"";position:absolute;left:2px;top:5px;width:15px;height:15px;border-radius:50%;background:var(--card);border:3px solid var(--hd)}
+.path li a{color:var(--ink);font-weight:600}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px 32px;font-size:15px}
+.notes h3{font-size:17px;margin-bottom:6px}
+.notes p{margin:0;color:var(--mut)}
+.clink{padding-block:16px;border-bottom:1px solid var(--line)}.clink .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 24px}.clink p{margin:0;max-width:72ch;font-size:15px;color:var(--mut)}.clink b{color:var(--ink,inherit)}.clink .go{margin:0}
+body.g .clink,body.c .clink{display:none}
+footer{font-size:13px;color:var(--mut)}
+.go{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 18px;border-radius:999px;background:var(--hd);color:#fff;font-weight:600;text-decoration:none;align-self:flex-start;margin-top:4px}
+:root[data-theme=dark] .go{background:var(--lime);color:var(--hd)}
+body.g header .figs,body.g header .areas,body.g header>.in>p,body.g header h1,body.g .bar,body.g main,body.g .paths,body.g .notes,body.c header .figs,body.c header .areas,body.c header>.in>p,body.c header h1,body.c .bar,body.c main,body.c .paths,body.c .notes{display:none}
+body.g header,body.c header{padding-block:14px}
+#convpage{display:none}body.c #convpage{display:block}body.c #guide{display:none}
+#guide{display:none}body.g #guide{display:block}
+.back{color:var(--lime);font-weight:600;text-decoration:none;display:none;min-height:44px;align-items:center}
+body.g .back,body.c .back{display:inline-flex}
+.gh{background:var(--hd);color:#fff;padding-top:8px}
+.gh .top{display:flex;flex-wrap:wrap;gap:8px 18px;color:#d6e6df;font-size:14px}
+.gh h1{font-size:clamp(30px,4.6vw,48px);max-width:22ch;margin:12px 0 0}
+.gh p.s{color:var(--lime);max-width:64ch;font-size:17px;margin:14px 0 0}
+.gh .meta{color:#d6e6df;margin-top:16px;font-size:15px}.gh .meta b{color:#fff}
+.gh .tags span{min-height:30px;display:inline-flex;align-items:center;padding:0 11px;border-radius:999px;font-size:13px;background:#ffffff1c;color:#fff}
+.gh .tags{margin-top:14px}
+.toc{display:flex;gap:6px;padding-block:10px;border-bottom:1px solid var(--line);background:var(--bg)}
+.toc a{flex:none;color:var(--ink);text-decoration:none;font-size:15px;padding:10px 14px;border-radius:999px;background:var(--chip)}
+.gbody{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:start}
+@media(max-width:900px){.gbody{grid-template-columns:minmax(0,1fr)}}
+.gbody h2{font-size:clamp(22px,2.6vw,28px);margin:0 0 12px}
+.gbody section{margin-bottom:40px}
+.gbody .why{font-size:18px;line-height:1.55;max-width:62ch;margin:0}
+.goals li{margin:6px 0;font-size:16px}
+.steps{list-style:none;padding:0;margin:0;position:relative}
+.steps>li{position:relative;padding:0 0 22px 46px;margin:0}
+.steps>li::before{content:attr(data-n);position:absolute;left:0;top:-2px;width:32px;height:32px;border-radius:50%;background:var(--hd);color:#fff;font:700 15px/32px "Inter Tight",sans-serif;text-align:center}
+:root[data-theme=dark] .steps>li::before{background:var(--lime);color:var(--hd)}
+.steps>li:not(:last-child)::after{content:"";position:absolute;left:15px;top:34px;bottom:4px;width:2px;background:var(--line)}
+.steps b{display:block;font-size:17px}
+.steps p{margin:2px 0 0;color:var(--mut);font-size:15px}
+.cmd{margin:6px 0 0;font-size:16px}
+.code{position:relative;margin-top:10px}
+.scroll{overflow-x:auto}
+.code pre{overflow-x:auto;margin:0;background:#0c1a17;color:#e6f5c8;border-radius:10px;padding:16px;font:13.5px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre}
+.code button{position:absolute;top:8px;right:8px;min-height:32px;padding:0 12px;font-size:13px;background:#ffffff1f;color:#fff;border:1px solid #ffffff40}
+aside .box{background:light-dark(#f2f6f4,#121c19);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:20px}
+aside h2{font-size:21px!important}
+aside h3{font-size:15px;margin:16px 0 6px;color:var(--mut);font-family:Inter,sans-serif;font-weight:600}
+aside h3:first-of-type{margin-top:0}
+.rd{list-style:none;padding:0;margin:0}
+.rd li{margin:0 0 12px;font-size:15px}
+.rd a{color:var(--ink);font-weight:600;text-decoration-color:var(--coral);text-underline-offset:3px}
+.rd span{display:block;color:var(--mut);font-size:14px}
+.done li{margin:6px 0;font-size:15px}
+.note{font-size:14px;color:var(--mut);margin:0 0 14px}
+.goal{border-top:1px solid var(--line);padding:14px 0}
+.goal h3{font:600 16px/1.4 Inter,sans-serif;margin:0 0 6px}
+.goal h3 span,.tg.m{color:var(--hd);font-weight:700}
+:root[data-theme=dark] .goal h3 span,:root[data-theme=dark] .tg.m{color:var(--lime)}
+.ev{font-size:15px;margin:0 0 10px}
+.rub{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:8px}
+.rub div{background:var(--chip);border-radius:10px;padding:10px 12px;font-size:14px}
+.rub b{display:block;font-size:13px;margin-bottom:2px}
+.rub .ex{background:light-dark(#e6f5c8,#1f3326)}
+.fw{color:var(--ink)!important;font-size:14px!important;margin-top:6px!important}
+.nr{display:inline-block;font-style:normal;font-size:12px;font-weight:600;letter-spacing:.02em;padding:2px 8px;border-radius:999px;background:light-dark(#fff1ec,#4a241c);color:light-dark(#a3321d,#ffb4a3);vertical-align:middle;white-space:nowrap}
+.pit{list-style:none;padding:0;margin:0}.pit li{border-left:3px solid var(--coral);padding:4px 0 4px 14px;margin:0 0 12px}
+.pit b{display:block;font-size:16px}.pit span{display:block;color:var(--mut);font-size:14px}
+.qs li{margin:6px 0;font-size:16px}
+.tgs{display:flex!important;flex-wrap:wrap;gap:4px;margin-top:4px}
+.tg{font-size:12px;padding:2px 8px;border-radius:999px;background:var(--chip);color:var(--ink)}
+.dev{display:block;color:var(--mut);font-size:13px;margin-top:2px}
+.lim{border-color:var(--coral)!important}.lim li{font-size:14px;margin:4px 0}
+.sp{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp a{color:var(--ink);font-weight:600;font-size:14px}
+.sp button{min-height:36px;font-size:13px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+.conv{border-top:1px solid var(--line)}
+.cgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+@media(max-width:900px){.cgrid{grid-template-columns:minmax(0,1fr)}}
+.cgrid h3{font-size:18px;margin:0 0 10px}.cgrid h3:not(:first-child){margin-top:22px}
+.ctab{width:100%;border-collapse:collapse;font-size:14px}.ctab th,.ctab td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.ctab code{overflow-wrap:anywhere}@media(min-width:601px){.ctab td:first-child{white-space:nowrap}}
+.clev{list-style:none;padding:0;margin:0 0 10px}.clev li{font-size:14px;margin:6px 0}.clev b{display:inline-block;min-width:70px}
+.crules li{font-size:14px;margin:6px 0}
+.cres{margin-top:clamp(24px,3vw,40px);padding-top:clamp(20px,3vw,32px);border-top:1px solid var(--line)}.cres h4{font-size:15px;margin:18px 0 8px}.cres pre{font-size:12.5px}
+.pn{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;border-top:1px solid var(--line);padding-top:20px}
+.pn a{color:var(--ink);text-decoration:none;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+.pn a span{color:var(--mut);font-weight:400;margin-right:6px}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .path ol::before{background:var(--lime)}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="in">
+  <a class="back" href="#" id="back">← All projects</a>
+  <h1>Spare-time project index</h1>
+  <p>Twenty-nine hands-on projects for keeping current in AI, data engineering and software architecture. Most run on a laptop with Docker; none needs more than about $40 a month of cloud.</p>
+  <div class="figs" id="figs"></div>
+  <div class="areas" id="areas" role="group" aria-label="Filter by area"></div>
+ </div>
+</header>
+
+<div class="clink band">
+ <div class="in"><p><b>Repo conventions and evidence rules.</b> Every project repo follows one layout, with shared rules for results files, run logs, rating goals and what to do when a run isn't possible.</p><a class="go" href="#conventions">Open the conventions →</a></div>
+</div>
+
+<div class="bar band" style="padding-block:12px">
+ <div class="in">
+  <input type="search" id="q" placeholder="Search projects, tools or skills" aria-label="Search">
+  <select id="lvl" aria-label="Level"><option value="">Any level</option><option>Starter</option><option>Intermediate</option><option>Advanced</option></select>
+  <label class="tg"><input type="checkbox" id="free"> $0 only</label>
+  <span class="tagf" id="tagf">Tech: <button id="tagx" type="button"></button></span>
+  <span id="count"></span>
+ </div>
+</div>
+
+<main class="band">
+ <div class="in">
+  <div class="grid" id="list"></div>
+  <p class="empty" id="empty">No projects match these filters.</p>
+ </div>
+</main>
+
+<div id="guide"></div>
+
+<section class="paths band" id="paths">
+ <div class="in">
+  <h2>Projects compound when you chain them</h2>
+  <p class="lead">Each path reuses the previous project's output as the next one's input, so you end with one connected system you can show and talk about, not five abandoned repos.</p>
+  <div class="pgrid" id="pgrid"></div>
+ </div>
+</section>
+
+<div id="convpage">
+<section class="gh band" id="conventions" style="padding-bottom:32px">
+ <div class="in"><div class="top"><span>Reference for all 29 projects</span></div>
+  <h1>Repo conventions and evidence rules</h1>
+  <p class="s">Every project repo uses the same layout, so progress can be checked the same way everywhere. The rubric on each guide points at these paths.</p>
+ </div>
+</section>
+<nav class="toc scroll band" style="padding-block:10px" aria-label="Sections" id="ctoc"><a href="#conventions" data-s="c-layout">Layout</a><a href="#conventions" data-s="c-levels">Evidence levels</a><a href="#conventions" data-s="c-rating">Rating rules</a><a href="#conventions" data-s="c-runtime">When a run isn't possible</a><a href="#conventions" data-s="c-results">Results files</a><a href="#conventions" data-s="c-runlogs">Run logs</a></nav>
+<section class="band conv">
+ <div class="in">
+  <div class="cgrid"><div><h3 id="c-layout">Layout</h3><table class="ctab stack"><thead><tr><th>Path</th><th>What goes there</th></tr></thead><tbody id="clayout"></tbody></table></div>
+  <div><h3 id="c-levels">Evidence levels</h3><ul class="clev" id="clevels"></ul><p class="note" id="cheader"></p>
+  <h3 id="c-rating">Rating rules</h3><ul class="crules" id="crate"></ul>
+  <h3 id="c-runtime">When a run isn't possible</h3><ol class="crules" id="crules"></ol>
+  </div></div>
+  <div class="cgrid cres"><div><h3 id="c-results">Results files</h3><ol class="crules" id="cresults"></ol><h4>Example .meta.json</h4><div class="code"><pre id="cmeta"></pre></div></div>
+  <div><h3 id="c-runlogs">Run logs</h3><ol class="crules" id="crunlog"></ol><h4>Run log template</h4><div class="code"><pre id="crunt"></pre></div></div></div>
+  <div><p class="note">Specs for every project: <a href="specs/index.json" target="_blank" rel="noopener">specs/index.json</a> · conventions as <a href="specs/conventions.json" target="_blank" rel="noopener">JSON</a> or <a href="specs/conventions.md" target="_blank" rel="noopener">Markdown</a>.</p></div>
+ </div>
+</section>
+</div>
+
+<section class="band">
+ <div class="in notes">
+  <div><h3>Hardware that covers almost everything</h3><p>16 GB RAM handles most projects; 32 GB makes the Kafka, catalog and Kubernetes stacks comfortable. A GPU is optional: 7–8B models run on Apple Silicon or a 12 GB+ NVIDIA card through Ollama.</p></div>
+  <div><h3>Keeping cloud spend under $40</h3><p>Set a hard budget alert before the first deploy. Use pay-per-token APIs for comparisons only, cap them with spend limits, and tear down rented GPUs the same day. A small VPS (about $5–10 a month) is usually cheaper than managed services for always-on demos.</p></div>
+  <div><h3>Free data sources</h3><p>NYC TLC trip records, GitHub Archive, Wikimedia recent-changes stream, Bluesky Jetstream, GTFS transit feeds, Open-Meteo weather, TPC-H/TPC-DS generators, BEIR retrieval benchmarks, arXiv metadata.</p></div>
+  <div><h3>Ports clash between projects</h3><p>Grafana, Langfuse and the Marquez UI all default to port 3000; Keycloak, Trino, Structurizr and the Argo CD port-forward use 8080. Stop one stack before starting another, or remap ports in its compose file.</p></div>
+  <div><h3>Model and version names age quickly</h3><p>Model names in the guides (llama3.1:8b, Qwen2.5) are examples; swap in a current model of the same size. Commands were written against the package versions current in December 2026.</p></div>
+  <div><h3>Make each one count</h3><p>Write a short README with an architecture diagram, one ADR for the biggest decision and a "what I'd change" section. That write-up is where most of the learning sticks.</p></div>
+ </div>
+</section>
+
+<footer class="band" style="padding-top:0"><div class="in">Costs are approximate monthly figures as of late 2026; check current pricing before renting anything.</div></footer>
+
+<script src="guides-ai.js"></script>
+<script src="guides-ml.js"></script>
+<script src="guides-data.js"></script>
+<script src="guides-arch.js"></script>
+<script src="guides-gaps.js"></script>
+<script src="conventions.js"></script>
+<script src="evals-ai.js"></script>
+<script src="evals-ml.js"></script>
+<script src="evals-data.js"></script>
+<script src="evals-arch.js"></script>
+<script>
+{
+const AREAS={
+ ai:{n:"AI & LLM apps",c:"#ff6f59"},
+ ml:{n:"ML engineering",c:"#d6a400"},
+ de:{n:"Data engineering",c:"#2a8c74"},
+ rt:{n:"Streaming",c:"#3a7bd5"},
+ sa:{n:"Software architecture",c:"#8e5bc7"},
+ pl:{n:"Platform & ops",c:"#6b7a75"}
+};
+const P=[
+{id:"rag",a:"ai",t:"Private RAG over your own notes",l:"Starter",w:"2–3 weekends",c:0,cs:"$0 local",
+ s:"Index your Markdown notes, PDFs and bookmarks, then ask questions with cited answers, all running locally.",
+ tech:["Ollama","Qwen / Llama","LanceDB","pgvector","FastAPI","BM25"],
+ g:["Chunking strategies and their effect on recall","Embedding models and hybrid (keyword + vector) search","Citations and answer grounding"],
+ x:"Add a reranker and measure the change with the eval harness project."},
+{id:"evals",a:"ai",t:"LLM evaluation harness",l:"Intermediate",w:"2 weekends",c:1,cs:"$0–10 API",
+ s:"Build golden datasets and automated checks so prompt or model changes are tested like code, run in CI on every PR.",
+ tech:["DeepEval","pytest","G-Eval","GitHub Actions","LLM-as-judge"],
+ g:["Designing eval sets and rubrics","Judge-model bias and agreement with humans","Regression testing for non-deterministic systems"],
+ x:"Compare a local 8B model with a hosted frontier model on cost per correct answer."},
+{id:"mcp",a:"ai",t:"MCP server for a personal data source",l:"Starter",w:"1 weekend",c:0,cs:"$0",
+ s:"Expose your Postgres, Home Assistant or reading list as Model Context Protocol tools that any MCP-capable assistant can call.",
+ tech:["Model Context Protocol","Python SDK","TypeScript SDK","SQLite / Postgres"],
+ g:["Tool and schema design for agents","Read vs write permission boundaries","How agents choose and chain tools"],
+ x:"Add OAuth and deploy it as a remote MCP server on a small VPS."},
+{id:"agent",a:"ai",t:"Research agent with guardrails",l:"Advanced",w:"3–4 weekends",c:1,cs:"$5–15 API",
+ s:"A multi-step agent that plans, searches, reads and writes a briefing, with budgets, retries and a human approval step.",
+ tech:["LangGraph","Claude API","Pydantic","Tavily / SearXNG","SQLite checkpoints"],
+ g:["Agent loops, planning and tool use","Cost and step budgets, stop conditions","Human-in-the-loop and resumable state"],
+ x:"Run it as a Temporal workflow so crashes resume mid-task."},
+{id:"extract",a:"ai",t:"Document-to-JSON extraction pipeline",l:"Intermediate",w:"2 weekends",c:0,cs:"$0 local",
+ s:"Turn receipts, invoices or bank statements into validated structured records with confidence scores and a review queue.",
+ tech:["Docling","Ollama vision models","Pydantic","Structured outputs","DuckDB"],
+ g:["Structured output and schema validation","OCR vs vision-language models","Confidence thresholds and human review"],
+ x:"Feed the output into the local lakehouse as a new source."},
+{id:"lora",a:"ml",t:"Fine-tune a small model with LoRA",l:"Advanced",w:"3 weekends",c:2,cs:"$0 with GPU, else $10–20 rented",
+ s:"Fine-tune a 1–3B open model on a narrow task (classifying your support tickets, SQL generation) and test it against prompting a larger model.",
+ tech:["Unsloth","Hugging Face PEFT","TRL","Qwen 2.5 / Llama 3.2","RunPod / Colab"],
+ g:["When fine-tuning beats prompting and when it doesn't","Dataset preparation and leakage","Quantization and serving with GGUF / vLLM"],
+ x:"Distil: label data with a large model, train the small one, compare accuracy and cost."},
+{id:"llmops",a:"ai",t:"LLM gateway with tracing and cost tracking",l:"Intermediate",w:"1–2 weekends",c:0,cs:"$0 self-hosted",
+ s:"Put a proxy in front of every model call in your other projects: tracing, per-project cost, caching and fallback routing.",
+ tech:["LiteLLM","Langfuse","Arize Phoenix","OpenTelemetry","Redis"],
+ g:["Observability for LLM apps","Token accounting and semantic caching","Fallbacks, rate limits and model routing"],
+ x:"Add a dashboard of cost per feature and latency percentiles."},
+{id:"search",a:"ml",t:"Retrieval benchmark: BM25 vs dense vs hybrid",l:"Intermediate",w:"2 weekends",c:0,cs:"$0",
+ s:"Score several retrieval setups on public BEIR datasets and your own notes, then pick one with evidence.",
+ tech:["BEIR","sentence-transformers","Tantivy / Elasticsearch","Cross-encoder rerankers","Jupyter"],
+ g:["IR metrics: recall@k, nDCG, MRR","Embedding model trade-offs (size, latency, quality)","Reranking and query rewriting"],
+ x:"Fine-tune an embedding model on your domain and re-run the benchmark."},
+{id:"mlops",a:"ml",t:"Train, register, serve and watch a model",l:"Intermediate",w:"3 weekends",c:0,cs:"$0",
+ s:"An end-to-end tabular model (churn or demand forecast) with a feature store, registry, API and drift monitoring.",
+ tech:["Feast","MLflow","scikit-learn / LightGBM","BentoML / FastAPI","Evidently"],
+ g:["Training/serving skew and point-in-time joins","Model registry and promotion","Data and prediction drift"],
+ x:"Trigger retraining automatically from a Dagster sensor when drift crosses a threshold."},
+{id:"lake",a:"de",t:"Local lakehouse on open table formats",l:"Starter",w:"2 weekends",c:0,cs:"$0",
+ s:"Land NYC taxi or GitHub Archive data in an S3-compatible store as Iceberg tables and query it from several engines.",
+ tech:["DuckDB","Apache Iceberg","DuckLake","Garage / SeaweedFS","PyIceberg","Trino"],
+ g:["Table formats: snapshots, time travel, schema evolution","Partitioning and file sizing","Separating storage from compute"],
+ x:"Run the same query in DuckDB, Trino and Spark and compare plans."},
+{id:"elt",a:"de",t:"Orchestrated ELT with data contracts",l:"Intermediate",w:"3 weekends",c:0,cs:"$0 local, ~$5 on a VPS",
+ s:"Ingest public APIs (weather, transit GTFS) on a schedule, model them in dbt and block bad data before it reaches dashboards.",
+ tech:["Dagster","dlt","dbt Core","Soda / dbt tests","Postgres","DuckDB"],
+ g:["Asset-based orchestration and backfills","Incremental models and idempotent loads","Data contracts and quality gates"],
+ x:"Add CI that builds only changed dbt models against a slim dev dataset."},
+{id:"cdc",a:"rt",t:"Change data capture into an analytics store",l:"Advanced",w:"3 weekends",c:0,cs:"$0 Docker Compose",
+ s:"Stream every insert and update from an app's Postgres into ClickHouse in near real time, including schema changes.",
+ tech:["Debezium","Redpanda / Kafka","Schema Registry","ClickHouse","Postgres logical replication"],
+ g:["CDC vs batch extraction","Outbox pattern and ordering guarantees","Handling deletes, replays and schema evolution"],
+ x:"Use the event-driven shop project as the source system."},
+{id:"stream",a:"rt",t:"Live dashboard from a public firehose",l:"Intermediate",w:"2–3 weekends",c:0,cs:"$0",
+ s:"Consume the Wikimedia edit stream or Bluesky Jetstream and compute rolling trends, spikes and top-N in real time.",
+ tech:["Redpanda","Flink SQL","RisingWave","Bytewax","Grafana"],
+ g:["Windows, watermarks and late events","Stateful processing and checkpoints","Streaming SQL vs code-first processing"],
+ x:"Add anomaly alerts and write aggregates to the lakehouse as Iceberg."},
+{id:"semantic",a:"de",t:"Semantic layer and BI as code",l:"Intermediate",w:"2 weekends",c:0,cs:"$0",
+ s:"Define metrics once and serve them consistently to dashboards, notebooks and an LLM that answers questions in plain English.",
+ tech:["dbt MetricFlow","Cube","Evidence.dev","Apache Superset","Text-to-SQL"],
+ g:["Metric definitions and governance","BI-as-code workflows in Git","Grounding text-to-SQL in a semantic layer"],
+ x:"Expose the semantic layer to an assistant through your MCP server."},
+{id:"catalog",a:"de",t:"Data catalog with end-to-end lineage",l:"Intermediate",w:"2 weekends",c:0,cs:"$0 (needs ~8 GB RAM)",
+ s:"Wire lineage events from your pipelines into a catalog so you can trace any dashboard number back to its source.",
+ tech:["OpenLineage","Marquez","OpenMetadata","Dagster","dbt"],
+ g:["Metadata models and lineage graphs","Ownership, glossary and discoverability","Impact analysis before changes"],
+ x:"Block a deploy in CI when a change breaks downstream assets."},
+{id:"bench",a:"de",t:"Engine shoot-out: DuckDB vs Polars vs Spark",l:"Starter",w:"1–2 weekends",c:0,cs:"$0 (disk space)",
+ s:"Generate TPC-H at several scale factors and measure where single-node engines stop and distributed ones start to pay off.",
+ tech:["DuckDB","Polars","Apache Spark","DataFusion","TPC-H"],
+ g:["Columnar, vectorized execution","Memory limits, spilling and out-of-core work","Reading query plans"],
+ x:"Write it up as a blog post with charts; these get a lot of attention."},
+{id:"shop",a:"sa",t:"Event-driven microservices toy shop",l:"Advanced",w:"4 weekends",c:0,cs:"$0",
+ s:"Orders, payments, inventory and shipping as separate services that talk through events, with a saga for checkout.",
+ tech:["NATS / Kafka","Postgres per service","Transactional outbox","Go / Kotlin / TypeScript","Docker Compose"],
+ g:["Eventual consistency and idempotent consumers","Sagas: choreography vs orchestration","Versioning event schemas"],
+ x:"Break it on purpose with the chaos project and fix what fails."},
+{id:"monolith",a:"sa",t:"Modular monolith, then extract a service",l:"Intermediate",w:"3 weekends",c:0,cs:"$0",
+ s:"Build an app as a well-bounded modular monolith, enforce its boundaries in tests, then pull one module out and record the trade-offs.",
+ tech:["Spring Modulith / import-linter","ArchUnit","C4 / Structurizr","ADRs"],
+ g:["Bounded contexts and module boundaries","Fitness functions that enforce architecture","Documenting decisions with ADRs and C4"],
+ x:"Measure latency and failure modes before and after extraction."},
+{id:"temporal",a:"sa",t:"Durable workflows with Temporal",l:"Intermediate",w:"2 weekends",c:0,cs:"$0",
+ s:"Model a long-running process (order fulfilment, a data backfill, a user onboarding) as code that survives crashes and deploys.",
+ tech:["Temporal","Python / Go / TypeScript SDK","Postgres"],
+ g:["Workflow-as-code and determinism","Retries, timeouts and compensations","Versioning running workflows"],
+ x:"Compare the same flow built on a queue plus a state table."},
+{id:"tenant",a:"sa",t:"Multi-tenant SaaS skeleton",l:"Advanced",w:"3–4 weekends",c:0,cs:"$0",
+ s:"A small B2B app with tenant isolation, SSO, roles and per-tenant rate limits, built to the standard you'd ship.",
+ tech:["Postgres row-level security","Keycloak / Zitadel","OIDC","Redis rate limiting","OpenFGA"],
+ g:["Tenancy models: shared, schema, database","AuthN vs AuthZ, relationship-based access","Noisy-neighbour protection"],
+ x:"Add per-tenant usage metering and a billing export."},
+{id:"local",a:"sa",t:"Local-first app with sync",l:"Intermediate",w:"2–3 weekends",c:0,cs:"$0",
+ s:"A notes or task app that works offline on every device and merges edits without conflicts when it reconnects.",
+ tech:["Automerge","Yjs","ElectricSQL / PowerSync","SQLite","CRDTs"],
+ g:["CRDTs and conflict resolution","Sync protocols and partial replication","Offline-first UX trade-offs"],
+ x:"Add end-to-end encryption so the sync server can't read the data."},
+{id:"k8s",a:"pl",t:"GitOps Kubernetes platform at home",l:"Intermediate",w:"2–3 weekends",c:1,cs:"$0 local, ~$10–25 on a cheap VPS",
+ s:"Run your other projects on a small cluster where everything is declared in Git and deployed automatically.",
+ tech:["k3s / kind","Argo CD","Helm","cert-manager","Sealed Secrets"],
+ g:["GitOps and declarative operations","Secrets and certificate handling","Platform thinking: golden paths for apps"],
+ x:"Add preview environments per pull request."},
+{id:"otel",a:"pl",t:"Full observability stack with SLOs",l:"Intermediate",w:"2 weekends",c:0,cs:"$0",
+ s:"Instrument the toy shop with traces, metrics and logs, then define SLOs and alert on burn rate, not on CPU.",
+ tech:["OpenTelemetry","Grafana","Prometheus","Loki","Tempo"],
+ g:["Distributed tracing and context propagation","SLIs, SLOs and error budgets","Alert design that avoids noise"],
+ x:"Add continuous profiling with Pyroscope."},
+{id:"chaos",a:"pl",t:"Load and chaos testing",l:"Intermediate",w:"1–2 weekends",c:0,cs:"$0",
+ s:"Push your services to their limits and inject latency, failures and partitions to see which resilience patterns actually help.",
+ tech:["k6","Toxiproxy","Chaos Mesh","Resilience4j / Polly"],
+ g:["Timeouts, retries, circuit breakers and backpressure","Capacity planning from load curves","Running game days"],
+ x:"Write a post-incident review for the worst failure you find."},
+{id:"iac",a:"pl",t:"Cost-capped cloud deploy with IaC",l:"Starter",w:"1–2 weekends",c:1,cs:"$0–15 a month",
+ s:"Deploy one finished project to a real cloud with infrastructure as code, CI/CD and budget alarms that stop surprises.",
+ tech:["OpenTofu / Terraform","GitHub Actions","Cloud Run / Lambda","AWS Budgets","Docker"],
+ g:["IaC modules, state and environments","CI/CD with OIDC instead of long-lived keys","Cost governance and free-tier limits"],
+ x:"Add policy checks (Checkov or OPA) to the pipeline."},
+{id:"redteam",a:"ai",t:"Red-team and harden an LLM app",l:"Intermediate",w:"2–3 weekends",c:1,cs:"$0 local, ~$5–10 with a hosted attacker model",
+ s:"Attack your own RAG app and agent with prompt injection, data leaks and tool abuse, then add defences and measure how much they help.",
+ tech:["deepteam","DeepEval","Llama Guard","garak","OWASP LLM Top 10"],
+ g:["Direct and indirect prompt injection, and why filters alone can't stop it","Designing around the lethal trifecta: private data, untrusted content, outbound channels","Guardrail models and their false-positive cost"],
+ x:"Run the red-team suite in CI so every prompt or tool change is attacked again."},
+{id:"privacy",a:"de",t:"Privacy-safe data pipeline",l:"Intermediate",w:"2–3 weekends",c:0,cs:"$0",
+ s:"Detect, mask and pseudonymize personal data as it enters your lakehouse, honour deletion requests, and share a dataset safely.",
+ tech:["Presidio","spaCy","Faker","dbt","DuckDB","Iceberg"],
+ g:["PII detection and measuring its precision and recall","Pseudonymization vs anonymization, and re-identification risk","Right to erasure on immutable storage: deletes, snapshots, orphan files"],
+ x:"Publish aggregate statistics with differential privacy using OpenDP."},
+{id:"contracts",a:"sa",t:"Contract testing between services",l:"Intermediate",w:"2 weekends",c:0,cs:"$0",
+ s:"Catch breaking changes between services before deploy with consumer-driven contracts, schema-based fuzzing and breaking-change checks.",
+ tech:["Pact","Pact Broker","Schemathesis","OpenAPI","oasdiff","AsyncAPI"],
+ g:["Consumer-driven contracts vs end-to-end tests","Property-based testing from an API schema","Evolving APIs and events safely, gated by can-i-deploy"],
+ x:"Gate the toy shop's deploys with can-i-deploy in CI."},
+{id:"pgdeep",a:"de",t:"Postgres internals deep dive",l:"Advanced",w:"2–3 weekends",c:0,cs:"$0",
+ s:"Load a realistic dataset and work through indexing, query plans, partitioning, vacuum and replication by breaking and fixing things.",
+ tech:["Postgres 18","EXPLAIN ANALYZE","pg_stat_statements","pgbench","Logical replication"],
+ g:["How indexes and the planner really work","MVCC, vacuum and bloat","Partitioning and read replicas"],
+ x:"Try the same workload on ClickHouse and explain why it differs."}
+];
+const PATHS=[
+ {t:"AI engineer",d:"From a working RAG app to something you can measure, trace and extend.",s:["rag","search","evals","llmops","agent","redteam"]},
+ {t:"Modern data platform",d:"A small but complete platform: storage, pipelines, quality, lineage and metrics.",s:["bench","lake","elt","privacy","catalog","semantic"]},
+ {t:"Real-time systems",d:"Events from an app all the way to live analytics.",s:["shop","cdc","stream","otel"]},
+ {t:"Architect's track",d:"Practise the decisions and trade-offs, then prove them under load.",s:["monolith","contracts","temporal","tenant","chaos","iac"]}
+];
+const byId=Object.fromEntries(P.map(p=>[p.id,p]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=i=>document.getElementById(i);
+let st={area:"",tag:"",q:"",lvl:"",free:false};
+try{Object.assign(st,JSON.parse(localStorage.getItem("pidx")||"{}"))}catch(e){}
+
+const free=P.filter(p=>p.c===0).length;
+$("figs").innerHTML=[[P.length,"projects"],[Object.keys(AREAS).length,"areas"],[free,"run at $0"],[PATHS.length,"learning paths"]].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join("");
+$("areas").innerHTML=`<button type="button" data-a="">All areas</button>`+Object.entries(AREAS).map(([k,v])=>`<button type="button" data-a="${k}">${v.n} (${P.filter(p=>p.a===k).length})</button>`).join("");
+
+const card=p=>{const A=AREAS[p.a];return `<article id="p-${p.id}">
+<div class="top"><span class="ar"><i style="background:${A.c}"></i>${A.n}</span><span>${p.l}</span></div>
+<h3>${esc(p.t)}</h3><p>${esc(p.s)}</p>
+<div class="meta"><span>Time <b>${p.w}</b></span><span class="${p.c===0?'cost0':''}">Cost <b>${esc(p.cs)}</b></span></div>
+<div class="tags">${p.tech.map(t=>`<button type="button" data-t="${esc(t)}" aria-label="Filter by ${esc(t)}">${esc(t)}</button>`).join("")}</div>
+<h4>You'll learn</h4><ul>${p.g.map(g=>`<li>${esc(g)}</li>`).join("")}</ul>
+<p class="st"><b>Stretch:</b> ${esc(p.x)}</p><a class="go" href="#${p.id}">Open guide</a></article>`};
+
+const match=p=>{
+ if(st.area&&p.a!==st.area)return false;
+ if(st.lvl&&p.l!==st.lvl)return false;
+ if(st.free&&p.c!==0)return false;
+ if(st.tag&&!p.tech.includes(st.tag))return false;
+ if(st.q){const h=[p.t,p.s,p.x,AREAS[p.a].n,...p.tech,...p.g].join(" ").toLowerCase();if(!st.q.toLowerCase().split(/\s+/).every(w=>h.includes(w)))return false}
+ return true};
+
+const render=()=>{
+ const r=P.filter(match);
+ $("list").innerHTML=r.map(card).join("");
+ $("empty").style.display=r.length?"none":"block";
+ $("count").textContent=`${r.length} of ${P.length}`;
+ document.querySelectorAll("#areas button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.a===st.area));
+ $("tagf").classList.toggle("on",!!st.tag);$("tagx").textContent=st.tag+" ✕";$("tagx").setAttribute("aria-label","Clear tech filter "+st.tag);
+ $("q").value=st.q;$("lvl").value=st.lvl;$("free").checked=st.free;
+ try{localStorage.setItem("pidx",JSON.stringify(st))}catch(e){}
+};
+
+$("pgrid").innerHTML=PATHS.map(x=>`<div class="path"><h3>${x.t}</h3><p>${x.d}</p><ol>${x.s.map(id=>`<li><a href="#${id}">${esc(byId[id].t)}</a></li>`).join("")}</ol></div>`).join("");
+
+$("areas").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.area=b.dataset.a;render()});
+$("list").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;st.tag=b.dataset.t;render();window.scrollTo({top:$("list").getBoundingClientRect().top+scrollY-90,behavior:"smooth"})});
+$("tagx").addEventListener("click",()=>{st.tag="";render()});
+$("q").addEventListener("input",e=>{st.q=e.target.value;render()});
+$("lvl").addEventListener("change",e=>{st.lvl=e.target.value;render()});
+$("free").addEventListener("change",e=>{st.free=e.target.checked;render()});
+const G=window.G||{};
+const pathOf=id=>PATHS.find(x=>x.s.includes(id));
+const guide=p=>{const g=G[p.id],A=AREAS[p.a],e=(window.E||{})[p.id]||{g:[],d:[],m:[],t:{},p:[],q:[]},C=window.CONV||{};const mtag=t=>{const m=/^M(\d)$/.exec(t);return m&&g.phases[m[1]-1]?`<span class="tg m" title="${esc(g.phases[m[1]-1][0])}">${t} ${esc(g.phases[m[1]-1][0])}</span>`:`<span class="tg">${esc(t)}</span>`};if(!g)return "<p class='band'>Guide not found.</p>";
+ const R=g.read,grp=[["Start here",R.start],["Go deeper",R.deep],["Tools and docs",R.docs]].filter(x=>x[1]&&x[1].length);
+ const i=P.indexOf(p),prev=P[i-1],next=P[i+1],pa=pathOf(p.id);
+ const pnext=pa&&pa.s[pa.s.indexOf(p.id)+1];
+ let n=0;
+ return `<div class="gh band"><div class="in">
+ <div class="top"><span class="ar" style="color:#fff"><i style="background:${A.c}"></i>${A.n}</span><span>${p.l}</span>${pa?`<span>Path: ${esc(pa.t)}</span>`:""}</div>
+ <h1>${esc(p.t)}</h1><p class="s">${esc(p.s)}</p>
+ <div class="meta"><span>Time <b>${p.w}</b></span> · <span>Cost <b>${esc(p.cs)}</b></span></div>
+ <div class="tags">${p.tech.map(t=>`<span>${esc(t)}</span>`).join("")}</div></div></div>
+ <nav class="toc scroll band" style="padding-block:10px" aria-label="Sections"><a href="#${p.id}" data-s="g-why">Why</a><a href="#${p.id}" data-s="g-goals">Goals and rubric</a><a href="#${p.id}" data-s="g-ms">Milestones</a><a href="#${p.id}" data-s="g-start">Getting started</a><a href="#${p.id}" data-s="g-pit">Pitfalls</a><a href="#${p.id}" data-s="g-q">Questions</a><a href="#${p.id}" data-s="g-read">Reading</a><a href="#${p.id}" data-s="g-done">Done when</a></nav>
+ <div class="band"><div class="in gbody"><div>
+ <section id="g-why"><h2>Why build it</h2><p class="why">${esc(g.why)}</p></section>
+ <section id="g-goals"><h2>Goals and rubric</h2><p class="note">${esc(C.rubric_note||"")} <a href="#conventions">Open the repo conventions</a>.</p>${g.goals.map((x,k)=>{const r=e.g[k]||[];return `<div class="goal"><h3><span>G${k+1}</span> ${esc(x)}${(e.r||[]).includes("G"+(k+1))?` <i class="nr">needs a real run</i>`:""}</h3>${r[0]?`<p class="ev"><b>Evidence:</b> ${esc(r[0])}</p><div class="rub"><div><b>Partial</b>${esc(r[1])}</div><div><b>Met</b>${esc(r[2])}</div><div class="ex"><b>Exceeded</b>${esc(r[3])}</div></div>`:""}</div>`}).join("")}
+  <h2 style="font-size:19px;margin-top:22px">Learning goals</h2><ul class="goals">${p.g.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></section>
+ <section id="g-ms"><h2>Milestones</h2><ol class="steps">${g.phases.map((x,k)=>`<li data-n="${k+1}"><b>M${k+1} ${esc(x[0])}</b><p>${esc(x[1])}</p>${e.m[k]?`<p class="fw"><b>Finished when:</b> ${esc(e.m[k])}</p>`:""}</li>`).join("")}</ol></section>
+ <section id="g-start"><h2>Getting started</h2><ol class="steps">${g.start.map((x,k)=>`<li data-n="${k+1}"><p class="cmd">${esc(x[0])}</p>${x[1]?`<div class="code"><button type="button" data-c="${k}">Copy</button><pre><code>${esc(x[1])}</code></pre></div>`:""}</li>`).join("")}</ol>
+  <p class="st"><b>Stretch:</b> ${esc(p.x)}</p></section>
+ <section id="g-pit"><h2>Pitfalls and misconceptions</h2><ul class="pit">${e.p.map(x=>`<li><b>${esc(x[0])}</b><span>${x[1].startsWith("Runtime only: ")?"Symptom at runtime: "+esc(x[1].slice(14)):"Symptom in code: "+esc(x[1])}</span></li>`).join("")}</ul></section>
+ <section id="g-q"><h2>Check your understanding</h2><ol class="qs">${e.q.map(x=>`<li>${esc(x)}</li>`).join("")}</ol></section>
+ </div><aside>
+ ${p.id==="redteam"&&C.redteam_limit?`<div class="box lim"><h2>Review only, don't attack</h2><ul>${C.redteam_limit.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>`:""}
+ <div class="box" id="g-spec"><h2>Machine-readable spec</h2><p class="note">The same content as this guide, for agents and scripts. Repos follow the <a href="#conventions">shared conventions</a>.</p><div class="sp"><a href="specs/${p.id}.json" target="_blank" rel="noopener">${p.id}.json</a><button type="button" data-spec="specs/${p.id}.json">Copy JSON</button><a href="specs/${p.id}.md" target="_blank" rel="noopener">${p.id}.md</a><button type="button" data-spec="specs/${p.id}.md">Copy Markdown</button></div></div>
+ <div class="box" id="g-read"><h2>Reading and resources</h2>${grp.map(([h,l])=>`<h3>${h}</h3><ul class="rd">${l.map(r=>`<li><a href="${esc(r[1])}" target="_blank" rel="noopener">${esc(r[0])}</a><span>${esc(r[2])}</span>${(e.t[r[1]]||[]).length?`<span class="tgs">${e.t[r[1]].map(mtag).join("")}</span>`:""}</li>`).join("")}</ul>`).join("")}</div>
+ <div class="box" id="g-done"><h2>Done when</h2><ul class="done">${g.done.map((x,k)=>`<li>${esc(x)}${(e.r||[]).includes("D"+(k+1))?` <i class="nr">needs a real run</i>`:""}${e.d[k]?`<span class="dev">Evidence: ${esc(e.d[k])}</span>`:""}</li>`).join("")}</ul>
+ ${pnext?`<p style="margin:14px 0 0;font-size:15px">Next in the ${esc(pa.t)} path: <a href="#${pnext}" style="color:var(--ink);font-weight:600">${esc(byId[pnext].t)}</a></p>`:""}</div>
+ </aside></div>
+ <div class="in pn">${prev?`<a href="#${prev.id}"><span>←</span>${esc(prev.t)}</a>`:"<span></span>"}${next?`<a href="#${next.id}">${esc(next.t)}<span style="margin:0 0 0 6px">→</span></a>`:""}</div></div>`};
+let last="";
+const route=()=>{const id=location.hash.slice(1),p=byId[id];
+ if(id==="conventions"){document.body.classList.remove("g");document.body.classList.add("c");document.title="Repo conventions · Spare-time project index";window.scrollTo(0,0);return}
+ const wasC=document.body.classList.contains("c");document.body.classList.remove("c");
+ if(p){document.body.classList.add("g");$("guide").innerHTML=guide(p);document.title=p.t+" · Spare-time project index";last=id;window.scrollTo(0,0);
+  $("guide").querySelectorAll(".code button").forEach(b=>b.addEventListener("click",()=>{const k=+b.dataset.c;const t=G[id].start[k][1];
+   (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{b.textContent="Copied";setTimeout(()=>b.textContent="Copy",1500)}).catch(()=>{b.textContent="Select and copy";})}));
+  $("guide").querySelectorAll(".toc a").forEach(a=>a.addEventListener("click",e=>{e.preventDefault();const el=$(a.dataset.s);if(el)el.scrollIntoView({block:"start"})}));
+ }else{const was=wasC||document.body.classList.contains("g");document.body.classList.remove("g");document.title="Spare-time project index";
+  if(was){const t=location.hash.length>1&&document.getElementById(location.hash.slice(1));const el=t||(wasC?document.querySelector(".clink"):last&&$("p-"+last));if(el)el.scrollIntoView({block:t?"start":"center"})}}};
+addEventListener("hashchange",route);
+$("back").addEventListener("click",e=>{e.preventDefault();history.pushState(null,"",location.pathname+location.search);route()});
+
+addEventListener("claude:export",e=>e.detail.setRows("#list",P.map(p=>({Project:p.t,Area:AREAS[p.a].n,Level:p.l,Time:p.w,Cost:p.cs,Summary:p.s,Technologies:p.tech.join(", "),"Learning goals":p.g.join("; "),Stretch:p.x,"Pitfalls":((window.E||{})[p.id]?.p||[]).map(x=>x[0]+" (symptom: "+x[1]+")").join("; "),"Questions":((window.E||{})[p.id]?.q||[]).join(" | "),"Spec":"specs/"+p.id+".json","Why":G[p.id]?.why||"","Goals":(G[p.id]?.goals||[]).join("; "),"Milestones":(G[p.id]?.phases||[]).map(x=>x[0]+": "+x[1]).join(" | "),"Getting started":(G[p.id]?.start||[]).map(x=>x[0]+(x[1]?"\n"+x[1]:"")).join("\n\n"),"Reading":Object.values(G[p.id]?.read||{}).flat().map(r=>r[0]+" <"+r[1]+">").join("; "),"Done when":(G[p.id]?.done||[]).join("; ")}))));
+{const C=window.CONV;if(C){$("clayout").innerHTML=C.layout.map(([a,b])=>`<tr><td><code>${esc(a)}</code></td><td>${esc(b)}</td></tr>`).join("");$("clevels").innerHTML=C.levels.map(([a,b])=>`<li><b>${esc(a)}</b> ${esc(b)}</li>`).join("");$("cheader").textContent=C.result_header;$("crules").innerHTML=C.runtime_rules.map(x=>`<li>${esc(x)}</li>`).join("");$("cresults").innerHTML=(C.results_rules||[]).map(x=>`<li>${esc(x)}</li>`).join("");$("crunlog").innerHTML=(C.runlog_rules||[]).map(x=>`<li>${esc(x)}</li>`).join("");$("cmeta").textContent=C.meta_example||"";$("crunt").textContent=C.runlog_template||"";$("crate").innerHTML=(C.rubric_rules||[]).map(x=>`<li>${esc(x)}</li>`).join("")}}
+$("ctoc").addEventListener("click",e=>{const a=e.target.closest("a[data-s]");if(!a)return;e.preventDefault();const el=$(a.dataset.s);if(el)el.scrollIntoView({block:"start"})});
+$("guide").addEventListener("click",ev=>{const b=ev.target.closest("button[data-spec]");if(!b)return;fetch(b.dataset.spec).then(r=>r.text()).then(t=>navigator.clipboard.writeText(t)).then(()=>{const o=b.textContent;b.textContent="Copied";setTimeout(()=>b.textContent=o,1500)}).catch(()=>{b.textContent="Open the file instead"})});
+render();route();
+}
+</script>
+</body>
+</html>

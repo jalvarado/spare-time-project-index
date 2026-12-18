@@ -1,0 +1,315 @@
+{
+  "spec_version": "1.2",
+  "conventions": "conventions.json",
+  "learning_paths": [
+    {
+      "name": "AI engineer",
+      "description": "From a working RAG app to something you can measure, trace and extend.",
+      "projects": [
+        "rag",
+        "search",
+        "evals",
+        "llmops",
+        "agent",
+        "redteam"
+      ]
+    },
+    {
+      "name": "Modern data platform",
+      "description": "A small but complete platform: storage, pipelines, quality, lineage and metrics.",
+      "projects": [
+        "bench",
+        "lake",
+        "elt",
+        "privacy",
+        "catalog",
+        "semantic"
+      ]
+    },
+    {
+      "name": "Real-time systems",
+      "description": "Events from an app all the way to live analytics.",
+      "projects": [
+        "shop",
+        "cdc",
+        "stream",
+        "otel"
+      ]
+    },
+    {
+      "name": "Architect's track",
+      "description": "Practise the decisions and trade-offs, then prove them under load.",
+      "projects": [
+        "monolith",
+        "contracts",
+        "temporal",
+        "tenant",
+        "chaos",
+        "iac"
+      ]
+    }
+  ],
+  "projects": [
+    {
+      "id": "rag",
+      "title": "Private RAG over your own notes",
+      "area": "AI & LLM apps",
+      "level": "Starter",
+      "cost_band": "free",
+      "json": "rag.json",
+      "markdown": "rag.md"
+    },
+    {
+      "id": "evals",
+      "title": "LLM evaluation harness",
+      "area": "AI & LLM apps",
+      "level": "Intermediate",
+      "cost_band": "low",
+      "json": "evals.json",
+      "markdown": "evals.md"
+    },
+    {
+      "id": "mcp",
+      "title": "MCP server for a personal data source",
+      "area": "AI & LLM apps",
+      "level": "Starter",
+      "cost_band": "free",
+      "json": "mcp.json",
+      "markdown": "mcp.md"
+    },
+    {
+      "id": "agent",
+      "title": "Research agent with guardrails",
+      "area": "AI & LLM apps",
+      "level": "Advanced",
+      "cost_band": "low",
+      "json": "agent.json",
+      "markdown": "agent.md"
+    },
+    {
+      "id": "extract",
+      "title": "Document-to-JSON extraction pipeline",
+      "area": "AI & LLM apps",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "extract.json",
+      "markdown": "extract.md"
+    },
+    {
+      "id": "lora",
+      "title": "Fine-tune a small model with LoRA",
+      "area": "ML engineering",
+      "level": "Advanced",
+      "cost_band": "medium",
+      "json": "lora.json",
+      "markdown": "lora.md"
+    },
+    {
+      "id": "llmops",
+      "title": "LLM gateway with tracing and cost tracking",
+      "area": "AI & LLM apps",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "llmops.json",
+      "markdown": "llmops.md"
+    },
+    {
+      "id": "search",
+      "title": "Retrieval benchmark: BM25 vs dense vs hybrid",
+      "area": "ML engineering",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "search.json",
+      "markdown": "search.md"
+    },
+    {
+      "id": "mlops",
+      "title": "Train, register, serve and watch a model",
+      "area": "ML engineering",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "mlops.json",
+      "markdown": "mlops.md"
+    },
+    {
+      "id": "lake",
+      "title": "Local lakehouse on open table formats",
+      "area": "Data engineering",
+      "level": "Starter",
+      "cost_band": "free",
+      "json": "lake.json",
+      "markdown": "lake.md"
+    },
+    {
+      "id": "elt",
+      "title": "Orchestrated ELT with data contracts",
+      "area": "Data engineering",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "elt.json",
+      "markdown": "elt.md"
+    },
+    {
+      "id": "cdc",
+      "title": "Change data capture into an analytics store",
+      "area": "Streaming",
+      "level": "Advanced",
+      "cost_band": "free",
+      "json": "cdc.json",
+      "markdown": "cdc.md"
+    },
+    {
+      "id": "stream",
+      "title": "Live dashboard from a public firehose",
+      "area": "Streaming",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "stream.json",
+      "markdown": "stream.md"
+    },
+    {
+      "id": "semantic",
+      "title": "Semantic layer and BI as code",
+      "area": "Data engineering",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "semantic.json",
+      "markdown": "semantic.md"
+    },
+    {
+      "id": "catalog",
+      "title": "Data catalog with end-to-end lineage",
+      "area": "Data engineering",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "catalog.json",
+      "markdown": "catalog.md"
+    },
+    {
+      "id": "bench",
+      "title": "Engine shoot-out: DuckDB vs Polars vs Spark",
+      "area": "Data engineering",
+      "level": "Starter",
+      "cost_band": "free",
+      "json": "bench.json",
+      "markdown": "bench.md"
+    },
+    {
+      "id": "shop",
+      "title": "Event-driven microservices toy shop",
+      "area": "Software architecture",
+      "level": "Advanced",
+      "cost_band": "free",
+      "json": "shop.json",
+      "markdown": "shop.md"
+    },
+    {
+      "id": "monolith",
+      "title": "Modular monolith, then extract a service",
+      "area": "Software architecture",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "monolith.json",
+      "markdown": "monolith.md"
+    },
+    {
+      "id": "temporal",
+      "title": "Durable workflows with Temporal",
+      "area": "Software architecture",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "temporal.json",
+      "markdown": "temporal.md"
+    },
+    {
+      "id": "tenant",
+      "title": "Multi-tenant SaaS skeleton",
+      "area": "Software architecture",
+      "level": "Advanced",
+      "cost_band": "free",
+      "json": "tenant.json",
+      "markdown": "tenant.md"
+    },
+    {
+      "id": "local",
+      "title": "Local-first app with sync",
+      "area": "Software architecture",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "local.json",
+      "markdown": "local.md"
+    },
+    {
+      "id": "k8s",
+      "title": "GitOps Kubernetes platform at home",
+      "area": "Platform & ops",
+      "level": "Intermediate",
+      "cost_band": "low",
+      "json": "k8s.json",
+      "markdown": "k8s.md"
+    },
+    {
+      "id": "otel",
+      "title": "Full observability stack with SLOs",
+      "area": "Platform & ops",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "otel.json",
+      "markdown": "otel.md"
+    },
+    {
+      "id": "chaos",
+      "title": "Load and chaos testing",
+      "area": "Platform & ops",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "chaos.json",
+      "markdown": "chaos.md"
+    },
+    {
+      "id": "iac",
+      "title": "Cost-capped cloud deploy with IaC",
+      "area": "Platform & ops",
+      "level": "Starter",
+      "cost_band": "low",
+      "json": "iac.json",
+      "markdown": "iac.md"
+    },
+    {
+      "id": "redteam",
+      "title": "Red-team and harden an LLM app",
+      "area": "AI & LLM apps",
+      "level": "Intermediate",
+      "cost_band": "low",
+      "json": "redteam.json",
+      "markdown": "redteam.md"
+    },
+    {
+      "id": "privacy",
+      "title": "Privacy-safe data pipeline",
+      "area": "Data engineering",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "privacy.json",
+      "markdown": "privacy.md"
+    },
+    {
+      "id": "contracts",
+      "title": "Contract testing between services",
+      "area": "Software architecture",
+      "level": "Intermediate",
+      "cost_band": "free",
+      "json": "contracts.json",
+      "markdown": "contracts.md"
+    },
+    {
+      "id": "pgdeep",
+      "title": "Postgres internals deep dive",
+      "area": "Data engineering",
+      "level": "Advanced",
+      "cost_band": "free",
+      "json": "pgdeep.json",
+      "markdown": "pgdeep.md"
+    }
+  ]
+}

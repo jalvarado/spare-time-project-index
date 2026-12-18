@@ -1,0 +1,294 @@
+{
+  "spec_version": "1.2",
+  "id": "cdc",
+  "title": "Change data capture into an analytics store",
+  "area": "Streaming",
+  "level": "Advanced",
+  "time": "3 weekends",
+  "cost": "$0 Docker Compose",
+  "cost_band": "free",
+  "summary": "Stream every insert and update from an app's Postgres into ClickHouse in near real time, including schema changes.",
+  "why": "Change data capture is how operational data reaches analytics in real time without hammering the source database. It also teaches log-based replication, ordering and the outbox pattern, which show up across distributed systems.",
+  "technologies": [
+    "Debezium",
+    "Redpanda / Kafka",
+    "Schema Registry",
+    "ClickHouse",
+    "Postgres logical replication"
+  ],
+  "learning_goals": [
+    "CDC vs batch extraction",
+    "Outbox pattern and ordering guarantees",
+    "Handling deletes, replays and schema evolution"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Capture inserts, updates and deletes from Postgres with Debezium into Redpanda",
+      "needs_real_run": true,
+      "evidence": "docker-compose.yml; connectors/*.json; results/cdc/DATE-events.log",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Inserts only",
+        "met": "Inserts, updates and deletes all observed",
+        "exceeded": "Schema Registry with Avro or Protobuf"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Land them in ClickHouse as an up-to-date table using ReplacingMergeTree",
+      "needs_real_run": true,
+      "evidence": "clickhouse/*.sql; scripts/compare.py; results/cdc/DATE-compare.csv",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Append-only table",
+        "met": "ReplacingMergeTree with a version column and delete handling; counts match",
+        "exceeded": "Per-key checksum comparison"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Handle a schema change and a full re-snapshot without data loss",
+      "needs_real_run": true,
+      "evidence": "results/cdc/DATE-drills.md",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One drill",
+        "met": "Column added and full re-snapshot, both with no data loss",
+        "exceeded": "Connector killed mid-burst as well"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Implement the outbox pattern for domain events alongside raw table CDC",
+      "needs_real_run": true,
+      "evidence": "Outbox table migration; connector config with the outbox router; tests/test_outbox_consumer.py",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Outbox table only",
+        "met": "Domain events routed to their own topics and consumed",
+        "exceeded": "Consumer processing made effectively exactly-once"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Compose stack",
+      "description": "Postgres with logical replication, Redpanda, Kafka Connect with Debezium, ClickHouse.",
+      "finished_when": "docker-compose.yml starts every service, and results/runs/DATE-compose-up.log shows them all healthy."
+    },
+    {
+      "id": "M2",
+      "title": "First connector",
+      "description": "Capture one table; watch the change events in Redpanda Console.",
+      "finished_when": "connectors/*.json registers a connector, and results/cdc/DATE-events.log shows create, update and delete events for one table."
+    },
+    {
+      "id": "M3",
+      "title": "Sink",
+      "description": "ClickHouse Kafka engine plus a materialized view into a ReplacingMergeTree table.",
+      "finished_when": "results/cdc/DATE-compare.csv shows ClickHouse matching Postgres (counts and per-key values) after a scripted burst."
+    },
+    {
+      "id": "M4",
+      "title": "Failure drills",
+      "description": "Add a column, restart connectors, delete rows, replay from an offset.",
+      "finished_when": "results/cdc/DATE-drills.md records an added column, a connector restart, deletes and an offset replay, each with before and after counts."
+    },
+    {
+      "id": "M5",
+      "title": "Outbox",
+      "description": "Write domain events to an outbox table in the same transaction and route them with Debezium's outbox transform.",
+      "finished_when": "tests/test_outbox_consumer.py reads outbox events from their own topic, and results/cdc/ holds the routed events."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "ClickHouse matches Postgres after a burst of inserts, updates and deletes",
+      "needs_real_run": true,
+      "evidence": "results/cdc/ comparison after a scripted burst of inserts, updates and deletes"
+    },
+    {
+      "id": "D2",
+      "text": "A column added in Postgres shows up downstream without manual fixes",
+      "needs_real_run": true,
+      "evidence": "results/cdc/DATE-drills.md entry for the added column, with a ClickHouse query showing the new column filled"
+    },
+    {
+      "id": "D3",
+      "text": "You can explain what happens to in-flight events when Connect restarts",
+      "needs_real_run": false,
+      "evidence": "README section on offsets and in-flight events, citing the restart entry in results/cdc/DATE-drills.md"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Create a docker-compose.yml with these services (see the Debezium tutorial for full examples).",
+      "code": "services:\n  postgres:\n    image: postgres:18\n    command: [\"postgres\", \"-c\", \"wal_level=logical\"]\n    environment: { POSTGRES_PASSWORD: pg }\n    ports: [\"5432:5432\"]\n  redpanda:\n    image: docker.redpanda.com/redpandadata/redpanda:latest\n    command: [\"redpanda\", \"start\", \"--mode\", \"dev-container\", \"--kafka-addr\", \"0.0.0.0:9092\", \"--advertise-kafka-addr\", \"redpanda:9092\"]\n  connect:\n    image: quay.io/debezium/connect:latest\n    environment: { BOOTSTRAP_SERVERS: \"redpanda:9092\", GROUP_ID: \"1\", CONFIG_STORAGE_TOPIC: cfg, OFFSET_STORAGE_TOPIC: off, STATUS_STORAGE_TOPIC: st }\n    ports: [\"8083:8083\"]\n  clickhouse:\n    image: clickhouse/clickhouse-server:latest\n    environment: { CLICKHOUSE_PASSWORD: ch }\n    ports: [\"8123:8123\"]"
+    },
+    {
+      "step": 2,
+      "text": "Start it, create the orders table first (docker compose exec postgres psql -U postgres), then register the connector.",
+      "code": "docker compose up -d\ncurl -X POST localhost:8083/connectors -H \"Content-Type: application/json\" -d '{\n  \"name\": \"shop\",\n  \"config\": {\n    \"connector.class\": \"io.debezium.connector.postgresql.PostgresConnector\",\n    \"plugin.name\": \"pgoutput\",\n    \"database.hostname\": \"postgres\", \"database.port\": \"5432\",\n    \"database.user\": \"postgres\", \"database.password\": \"pg\", \"database.dbname\": \"postgres\",\n    \"topic.prefix\": \"shop\", \"table.include.list\": \"public.orders\"\n  }}'"
+    },
+    {
+      "step": 3,
+      "text": "Insert, update and delete rows, and watch events arrive.",
+      "code": "docker compose exec redpanda rpk topic consume shop.public.orders -n 3"
+    }
+  ],
+  "reading": [
+    {
+      "title": "Debezium tutorial",
+      "url": "https://debezium.io/documentation/reference/stable/tutorial.html",
+      "note": "A guided first run.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M2",
+        "first connector"
+      ]
+    },
+    {
+      "title": "Transactional outbox pattern",
+      "url": "https://microservices.io/patterns/data/transactional-outbox.html",
+      "note": "Why and how.",
+      "group": "Start here",
+      "covers": [
+        "M5",
+        "outbox pattern"
+      ]
+    },
+    {
+      "title": "Turning the database inside-out (Martin Kleppmann)",
+      "url": "https://martin.kleppmann.com/2015/03/04/turning-the-database-inside-out.html",
+      "note": "The idea behind log-based integration.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "log-based integration"
+      ]
+    },
+    {
+      "title": "Designing Data-Intensive Applications",
+      "url": "https://dataintensive.net",
+      "note": "Chapters 5 and 11: replication and streams.",
+      "group": "Go deeper",
+      "covers": [
+        "M4",
+        "replication",
+        "streams"
+      ]
+    },
+    {
+      "title": "Debezium outbox event router",
+      "url": "https://debezium.io/documentation/reference/stable/transformations/outbox-event-router.html",
+      "note": "The outbox milestone.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "outbox routing"
+      ]
+    },
+    {
+      "title": "ClickHouse Kafka table engine",
+      "url": "https://clickhouse.com/docs/en/engines/table-engines/integrations/kafka",
+      "note": "Reading topics into ClickHouse.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "Kafka engine"
+      ]
+    },
+    {
+      "title": "ClickHouse ReplacingMergeTree",
+      "url": "https://clickhouse.com/docs/en/engines/table-engines/mergetree-family/replacingmergetree",
+      "note": "Keeping the latest version of each row.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "deduplication",
+        "deletes"
+      ]
+    },
+    {
+      "title": "Debezium docs",
+      "url": "https://debezium.io/documentation/",
+      "note": "Connectors and transforms.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "M4",
+        "connector options"
+      ]
+    },
+    {
+      "title": "Redpanda docs",
+      "url": "https://docs.redpanda.com",
+      "note": "Kafka-compatible broker, rpk and Schema Registry.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "broker",
+        "Schema Registry"
+      ]
+    },
+    {
+      "title": "ClickHouse docs",
+      "url": "https://clickhouse.com/docs",
+      "note": "Kafka engine and ReplacingMergeTree.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "ClickHouse"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Deletes never reach the sink",
+      "symptom_in_code": "ReplacingMergeTree without an is_deleted column; deleted rows remain"
+    },
+    {
+      "pitfall": "FINAL on every query",
+      "symptom_in_code": "Every ClickHouse query uses FINAL and gets slow"
+    },
+    {
+      "pitfall": "Updates without before-images",
+      "symptom_in_code": "REPLICA IDENTITY left at default where old values are needed"
+    },
+    {
+      "pitfall": "Replication slot left behind",
+      "symptom_in_code": "Slot not dropped after teardown; Postgres disk keeps growing"
+    },
+    {
+      "pitfall": "TOAST columns overwritten on update",
+      "symptom_in_code": "Default replica identity, so unchanged large columns arrive as __debezium_unavailable_value and overwrite real values in ClickHouse"
+    }
+  ],
+  "questions": [
+    "Why does CDC read the write-ahead log instead of polling tables?",
+    "What problem does the outbox pattern solve that raw table CDC doesn't?",
+    "When does ReplacingMergeTree actually remove duplicates?",
+    "What happens to events in flight when Kafka Connect restarts?"
+  ],
+  "stretch": "Use the event-driven shop project as the source system.",
+  "learning_path": {
+    "name": "Real-time systems",
+    "previous": "shop",
+    "next": "stream"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

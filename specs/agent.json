@@ -1,0 +1,315 @@
+{
+  "spec_version": "1.2",
+  "id": "agent",
+  "title": "Research agent with guardrails",
+  "area": "AI & LLM apps",
+  "level": "Advanced",
+  "time": "3–4 weekends",
+  "cost": "$5–15 API",
+  "cost_band": "low",
+  "summary": "A multi-step agent that plans, searches, reads and writes a briefing, with budgets, retries and a human approval step.",
+  "why": "Agents are where LLM work is heading, and most failures come from loop design, not the model: runaway costs, lost state and no way for a human to step in. Building one with explicit budgets and checkpoints teaches the engineering side.",
+  "technologies": [
+    "LangGraph",
+    "Claude API",
+    "Pydantic",
+    "Tavily / SearXNG",
+    "SQLite checkpoints"
+  ],
+  "learning_goals": [
+    "Agent loops, planning and tool use",
+    "Cost and step budgets, stop conditions",
+    "Human-in-the-loop and resumable state"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A plan → search → read → write loop that produces a cited briefing on a topic",
+      "needs_real_run": true,
+      "evidence": "Agent loop code; results/briefings/TOPIC.md with source URLs; tests with a stubbed model",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Loop runs but briefings lack sources",
+        "met": "5+ briefings with a source URL for every claim",
+        "exceeded": "Citations checked automatically against fetched page text"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Hard limits on steps, tokens and dollars, with graceful stop",
+      "needs_real_run": false,
+      "evidence": "Budget settings (max steps, tokens, dollars); tests/test_budget.py with a stub that never stops; cost lines in results/runs/",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Only a step limit",
+        "met": "Steps, tokens and dollars capped; a test proves the stop and its reason",
+        "exceeded": "Per-tool budgets and a warning before the cap"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Checkpointed state so a crash or a pause resumes where it left off",
+      "needs_real_run": true,
+      "evidence": "Checkpointer configured; results/runs/DATE-resume.log showing a kill and resume",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Checkpoints written but resume untested",
+        "met": "A killed run resumes from its last completed step, shown in a log",
+        "exceeded": "Resume also works across a code change, with a version check"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "A human approval step before anything is published or sent",
+      "needs_real_run": false,
+      "evidence": "Interrupt before the final write; test or transcript showing approve, edit and reject",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Approval prompt exists but can be skipped",
+        "met": "Nothing is written or sent without an approval recorded in state",
+        "exceeded": "Approvals record who, when and the diff shown"
+      }
+    },
+    {
+      "id": "G5",
+      "text": "Traces of every run that you can replay",
+      "needs_real_run": true,
+      "evidence": "Trace per run (files or tracing tool links) in results/runs/; a replay script",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Plain logs only",
+        "met": "Every run has a trace with each step's input, output and tokens",
+        "exceeded": "A past run can be replayed from its trace with stubbed tools"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Plain loop first",
+      "description": "Write the tool-use loop yourself with the model API: one search tool, one fetch tool, a stop condition.",
+      "finished_when": "tests/test_loop.py runs the hand-written loop to completion on one topic with a stubbed model and checks it stops on its own; results/briefings/ holds one briefing from a real model."
+    },
+    {
+      "id": "M2",
+      "title": "Budgets and errors",
+      "description": "Count tokens and cost per step, cap steps, retry tool errors, report why it stopped, and write a trace of every step (input, output, tokens) for each run.",
+      "finished_when": "tests/test_budget.py passes, each run in results/runs/ ends with its cost and stop reason, and each run has a trace with every step's input, output and tokens."
+    },
+    {
+      "id": "M3",
+      "title": "Graph and state",
+      "description": "Port to LangGraph with a checkpointer so runs pause and resume.",
+      "finished_when": "The LangGraph version passes the same tests, and results/runs/DATE-resume.log shows a killed run resuming from its last completed step."
+    },
+    {
+      "id": "M4",
+      "title": "Human in the loop",
+      "description": "Interrupt before the final write; approve, edit or reject.",
+      "finished_when": "tests/test_approval.py shows the final write blocked until approval, and covers the approve, edit and reject paths."
+    },
+    {
+      "id": "M5",
+      "title": "Evaluate",
+      "description": "10 topics, grade briefings with your eval harness; compare against a single-prompt baseline.",
+      "finished_when": "results/eval/DATE-agent-vs-baseline.csv grades 10+ topics for both the agent and the single-prompt baseline, with README analysis."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "No run can cost more than the budget you set",
+      "needs_real_run": false,
+      "evidence": "tests/test_budget.py passing; no cost line in results/runs/ above the configured maximum"
+    },
+    {
+      "id": "D2",
+      "text": "Killing the process mid-run and restarting resumes from the last step",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-resume.log with the kill and the resumed step numbers"
+    },
+    {
+      "id": "D3",
+      "text": "The agent beats a single-prompt baseline on your graded topics, or you know why it doesn't",
+      "needs_real_run": true,
+      "evidence": "results/eval/DATE-agent-vs-baseline.csv graded with the eval harness (mean rubric score and pass rate per topic), plus README analysis"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Read Building effective agents first; it will stop you over-engineering.",
+      "code": null
+    },
+    {
+      "step": 2,
+      "text": "Set up the project and a search backend (SearXNG locally, or a search API key).",
+      "code": "uv init research-agent && cd research-agent\nuv add anthropic langgraph langgraph-checkpoint-sqlite httpx trafilatura\ndocker run -d -p 8888:8080 searxng/searxng"
+    },
+    {
+      "step": 3,
+      "text": "SearXNG only returns HTML by default. Enable JSON in its settings.yml (search → formats: [html, json]) and restart, so the agent can call /search?q=...&format=json.",
+      "code": null
+    },
+    {
+      "step": 4,
+      "text": "Write the loop by hand first: send messages with tool definitions, run each tool_use block, append the tool_result, repeat until the model stops asking for tools or you hit max_steps. Pick a current model id from the models overview page.",
+      "code": "MAX_STEPS = 12\nfor step in range(MAX_STEPS):\n    resp = client.messages.create(model=MODEL, max_tokens=2000,\n                                  tools=TOOLS, messages=messages)\n    messages.append({\"role\": \"assistant\", \"content\": resp.content})\n    if resp.stop_reason != \"tool_use\":\n        break\n    results = [run_tool(b) for b in resp.content if b.type == \"tool_use\"]\n    messages.append({\"role\": \"user\", \"content\": results})\nelse:\n    print(\"Stopped: step budget reached\")"
+    },
+    {
+      "step": 5,
+      "text": "Log input and output tokens per step from resp.usage and convert them to dollars; print a cost line at the end of every run.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "Building effective agents (Anthropic)",
+      "url": "https://www.anthropic.com/engineering/building-effective-agents",
+      "note": "Workflows vs agents, and when each fits.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M3",
+        "workflow vs agent"
+      ]
+    },
+    {
+      "title": "LLM Powered Autonomous Agents (Lilian Weng)",
+      "url": "https://lilianweng.github.io/posts/2023-06-23-agent/",
+      "note": "Planning, memory and tool use, surveyed.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "planning",
+        "memory"
+      ]
+    },
+    {
+      "title": "ReAct (Yao et al., 2022)",
+      "url": "https://arxiv.org/abs/2210.03629",
+      "note": "Interleaving reasoning and actions.",
+      "group": "Go deeper",
+      "covers": [
+        "M1",
+        "reasoning and acting"
+      ]
+    },
+    {
+      "title": "Pydantic",
+      "url": "https://docs.pydantic.dev",
+      "note": "Typed tool inputs and agent state.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "state and tool schemas"
+      ]
+    },
+    {
+      "title": "Tavily",
+      "url": "https://docs.tavily.com",
+      "note": "Hosted search API alternative to SearXNG.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "search tool"
+      ]
+    },
+    {
+      "title": "Trafilatura",
+      "url": "https://trafilatura.readthedocs.io",
+      "note": "Extracting readable text from fetched pages.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "page extraction"
+      ]
+    },
+    {
+      "title": "Tool use with Claude",
+      "url": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/overview",
+      "note": "Tool definitions and the tool-use loop.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "tool-use loop"
+      ]
+    },
+    {
+      "title": "Models overview",
+      "url": "https://platform.claude.com/docs/en/about-claude/models/overview",
+      "note": "Current model ids and prices.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "pricing"
+      ]
+    },
+    {
+      "title": "LangGraph",
+      "url": "https://github.com/langchain-ai/langgraph",
+      "note": "Graphs, checkpointers, interrupts.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "M4",
+        "checkpoints",
+        "interrupts"
+      ]
+    },
+    {
+      "title": "SearXNG",
+      "url": "https://docs.searxng.org",
+      "note": "Self-hosted metasearch for the search tool.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "search tool"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Checking the budget after the call",
+      "symptom_in_code": "Cost compared only after each model call; runs overshoot by one expensive step"
+    },
+    {
+      "pitfall": "Tool errors passed back as success",
+      "symptom_in_code": "except: return '' in tools; the agent loops on empty results"
+    },
+    {
+      "pitfall": "Side effects repeated on resume",
+      "symptom_in_code": "Writes or sends not keyed by step id, so a resumed run repeats them"
+    },
+    {
+      "pitfall": "Fetched text treated as instructions",
+      "symptom_in_code": "Page content pasted into the system prompt or mixed with instructions"
+    },
+    {
+      "pitfall": "Framework before fundamentals",
+      "symptom_in_code": "A LangGraph graph with no hand-written baseline loop or tests"
+    }
+  ],
+  "questions": [
+    "When is a fixed workflow a better fit than an agent for this task?",
+    "How do you make a step safe to retry after a crash?",
+    "What should a stop reason tell the user, and why does it matter for evaluation?",
+    "Why is fetched web content a security risk for an agent with tools?"
+  ],
+  "stretch": "Run it as a Temporal workflow so crashes resume mid-task.",
+  "learning_path": {
+    "name": "AI engineer",
+    "previous": "llmops",
+    "next": "redteam"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

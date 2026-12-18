@@ -1,0 +1,295 @@
+{
+  "spec_version": "1.2",
+  "id": "search",
+  "title": "Retrieval benchmark: BM25 vs dense vs hybrid",
+  "area": "ML engineering",
+  "level": "Intermediate",
+  "time": "2 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Score several retrieval setups on public BEIR datasets and your own notes, then pick one with evidence.",
+  "why": "Retrieval quality decides most RAG quality, and the choice between keyword, dense and hybrid search is usually made by habit. Running a proper benchmark teaches information-retrieval metrics and how to choose with evidence.",
+  "technologies": [
+    "BEIR",
+    "sentence-transformers",
+    "Tantivy / Elasticsearch",
+    "Cross-encoder rerankers",
+    "Jupyter"
+  ],
+  "learning_goals": [
+    "IR metrics: recall@k, nDCG, MRR",
+    "Embedding model trade-offs (size, latency, quality)",
+    "Reranking and query rewriting"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Evaluate BM25, two dense embedding models, hybrid fusion and a cross-encoder reranker on 2–3 BEIR datasets",
+      "needs_real_run": true,
+      "evidence": "scripts/run_bench.py; results/bench/DATE-DATASET.csv with one row per method",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Some methods missing",
+        "met": "All five methods on two or more BEIR datasets",
+        "exceeded": "Three datasets plus a late-interaction model such as ColBERT"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Report recall@10, nDCG@10 and MRR, plus latency and index size",
+      "needs_real_run": true,
+      "evidence": "results/bench/ files with recall@10, nDCG@10, MRR, p50 latency and index size columns",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Quality metrics only",
+        "met": "Every row has all quality and cost columns",
+        "exceeded": "p95 latency and CPU vs GPU timings too"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Repeat on a small labelled set built from your own notes",
+      "needs_real_run": true,
+      "evidence": "eval/own_qrels.tsv with 50+ query–document pairs; results/bench/DATE-own.csv",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Fewer than 50 pairs",
+        "met": "50+ labelled pairs, all methods scored",
+        "exceeded": "A second labelling pass with agreement measured"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Write a one-page recommendation for your RAG project",
+      "needs_real_run": false,
+      "evidence": "docs/recommendation.md (one page) citing the results",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Draft without numbers",
+        "met": "Recommendation with numbers and trade-offs",
+        "exceeded": "Adopted in the RAG project, with a link to that change"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Set up",
+      "description": "Download SciFact and FiQA (small BEIR datasets) and write the evaluation loop.",
+      "finished_when": "scripts/run_bench.py loads and scores SciFact end to end, writing results/bench/DATE-scifact.csv."
+    },
+    {
+      "id": "M2",
+      "title": "Baselines",
+      "description": "BM25 and one small embedding model; check your numbers roughly match published ones.",
+      "finished_when": "results/bench/ has BM25 and one dense model, with a note comparing BM25 with the published figure."
+    },
+    {
+      "id": "M3",
+      "title": "Variants",
+      "description": "A larger embedding model, reciprocal rank fusion of BM25 and dense, and a cross-encoder reranker on the top 50.",
+      "finished_when": "results/bench/ has every variant scored by the same harness."
+    },
+    {
+      "id": "M4",
+      "title": "Your data",
+      "description": "Label 50 query–document pairs from your notes and re-run.",
+      "finished_when": "eval/own_qrels.tsv has 50+ pairs, and results/bench/DATE-own.csv scores every method."
+    },
+    {
+      "id": "M5",
+      "title": "Write up",
+      "description": "A results table, cost and latency, and what you'll use in the RAG project.",
+      "finished_when": "docs/recommendation.md (one page) cites the results files."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "Your BM25 baseline is close to published numbers, so your harness is trustworthy",
+      "needs_real_run": true,
+      "evidence": "Results file where BM25 nDCG@10 is within about 3 points of a published BM25 figure for the dataset (Pyserini's BEIR results or the BEIR paper), naming the source"
+    },
+    {
+      "id": "D2",
+      "text": "You know how many points hybrid and reranking add, and at what latency",
+      "needs_real_run": true,
+      "evidence": "Table of deltas and latencies in docs/recommendation.md"
+    },
+    {
+      "id": "D3",
+      "text": "The RAG project uses the winner",
+      "needs_real_run": false,
+      "evidence": "Link to the RAG project's docs/stack.md entry or commit (not applicable until the RAG project exists)"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Install the libraries.",
+      "code": "uv init ir-bench && cd ir-bench\nuv add beir sentence-transformers bm25s ranx"
+    },
+    {
+      "step": 2,
+      "text": "Download a dataset with BEIR's helper and load it.",
+      "code": "from beir import util\nfrom beir.datasets.data_loader import GenericDataLoader\n\nurl = \"https://public.ukp.informatik.tu-darmstadt.de/thakur/BEIR/datasets/scifact.zip\"\npath = util.download_and_unzip(url, \"datasets\")\ncorpus, queries, qrels = GenericDataLoader(path).load(split=\"test\")"
+    },
+    {
+      "step": 3,
+      "text": "Score any retriever with ranx; a run is a dict of query id to {doc id: score}.",
+      "code": "from ranx import Qrels, Run, evaluate\nprint(evaluate(Qrels(qrels), Run(run), [\"recall@10\", \"ndcg@10\", \"mrr\"]))"
+    },
+    {
+      "step": 4,
+      "text": "Fuse BM25 and dense runs with ranx.fuse(method=\"rrf\") and compare.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "Introduction to Information Retrieval (Manning et al.)",
+      "url": "https://nlp.stanford.edu/IR-book/",
+      "note": "Free textbook; chapters 6 and 8 cover scoring and evaluation.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "metrics",
+        "scoring"
+      ]
+    },
+    {
+      "title": "BEIR paper (Thakur et al., 2021)",
+      "url": "https://arxiv.org/abs/2104.08663",
+      "note": "Why zero-shot retrieval is hard and how to measure it.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M2",
+        "benchmark design"
+      ]
+    },
+    {
+      "title": "Reciprocal Rank Fusion (Cormack et al., 2009)",
+      "url": "https://plg.uwaterloo.ca/~gvcormac/cormacksigir09-rrf.pdf",
+      "note": "The fusion method used for hybrid search.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "rank fusion"
+      ]
+    },
+    {
+      "title": "ColBERT (Khattab and Zaharia, 2020)",
+      "url": "https://arxiv.org/abs/2004.12832",
+      "note": "Late interaction: between bi-encoders and cross-encoders.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "late interaction"
+      ]
+    },
+    {
+      "title": "MTEB leaderboard",
+      "url": "https://huggingface.co/spaces/mteb/leaderboard",
+      "note": "Retrieval scores for current embedding models.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "model choice"
+      ]
+    },
+    {
+      "title": "Tantivy",
+      "url": "https://github.com/quickwit-oss/tantivy",
+      "note": "Fast BM25 engine (the card's Tantivy option).",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "BM25 engine"
+      ]
+    },
+    {
+      "title": "BEIR",
+      "url": "https://github.com/beir-cellar/beir",
+      "note": "Datasets and loaders.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "data loading"
+      ]
+    },
+    {
+      "title": "bm25s",
+      "url": "https://github.com/xhluca/bm25s",
+      "note": "Fast BM25 in Python.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "BM25"
+      ]
+    },
+    {
+      "title": "ranx",
+      "url": "https://github.com/AmenRa/ranx",
+      "note": "IR metrics and rank fusion.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M3",
+        "metrics",
+        "fusion"
+      ]
+    },
+    {
+      "title": "Sentence Transformers",
+      "url": "https://sbert.net",
+      "note": "Bi-encoders and cross-encoder rerankers.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "dense retrieval",
+        "reranking"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Self-matches inflating scores",
+      "symptom_in_code": "On datasets like ArguAna or Quora, query ids that also appear as document ids aren't excluded (ignore_identical_ids)"
+    },
+    {
+      "pitfall": "Reranking too few candidates",
+      "symptom_in_code": "Reranker applied only to the first stage's top 10, so recall@10 can't change; gains show only in nDCG and MRR"
+    },
+    {
+      "pitfall": "Cold-start latency in timings",
+      "symptom_in_code": "First run includes model download or cold caches"
+    },
+    {
+      "pitfall": "Untuned BM25 tokenization",
+      "symptom_in_code": "No lowercasing or stemming; BM25 far below published numbers"
+    }
+  ],
+  "questions": [
+    "What does nDCG reward that recall@10 doesn't?",
+    "Why does reciprocal rank fusion work without calibrated scores?",
+    "When is a cross-encoder reranker too expensive?",
+    "Why might BEIR results not transfer to your own notes?"
+  ],
+  "stretch": "Fine-tune an embedding model on your domain and re-run the benchmark.",
+  "learning_path": {
+    "name": "AI engineer",
+    "previous": "rag",
+    "next": "evals"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

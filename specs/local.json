@@ -1,0 +1,264 @@
+{
+  "spec_version": "1.2",
+  "id": "local",
+  "title": "Local-first app with sync",
+  "area": "Software architecture",
+  "level": "Intermediate",
+  "time": "2–3 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "A notes or task app that works offline on every device and merges edits without conflicts when it reconnects.",
+  "why": "Local-first apps work offline and sync without conflicts, and CRDTs are behind collaborative tools like Figma-style editors. Building one teaches a different way of thinking about state, consistency and servers.",
+  "technologies": [
+    "Automerge",
+    "Yjs",
+    "ElectricSQL / PowerSync",
+    "SQLite",
+    "CRDTs"
+  ],
+  "learning_goals": [
+    "CRDTs and conflict resolution",
+    "Sync protocols and partial replication",
+    "Offline-first UX trade-offs"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A notes or task app that works fully offline in the browser",
+      "needs_real_run": true,
+      "evidence": "App code with IndexedDB storage; results/runs/DATE-offline.md with steps and outcome",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Works offline after a fresh load only sometimes",
+        "met": "Loads and edits offline reliably",
+        "exceeded": "Installable as a PWA with a service worker"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Real-time sync between two devices through a sync server, with conflict-free merges",
+      "needs_real_run": true,
+      "evidence": "Sync setup; results/runs/DATE-merge.md with concurrent offline edits in two browsers",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Sync works online only",
+        "met": "Concurrent offline edits merge without loss",
+        "exceeded": "Automated merge tests with two in-memory peers"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Edit history and undo built on the CRDT document",
+      "needs_real_run": false,
+      "evidence": "History view code; a test in tests/ restoring a previous version",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "History visible, no restore",
+        "met": "History browsing and restore work",
+        "exceeded": "Branching or named versions"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "A comparison of a document CRDT (Automerge or Yjs) with Postgres-backed sync (ElectricSQL or PowerSync)",
+      "needs_real_run": false,
+      "evidence": "docs/adr/ or docs/compare.md with the second implementation and findings",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Notes only",
+        "met": "Both approaches built for the core feature and compared",
+        "exceeded": "Comparison includes conflict cases and storage size"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Read first",
+      "description": "The Ink & Switch essay; play with concurrent edits in two browser tabs.",
+      "finished_when": "PROGRESS.md has notes on the essay and the two-tab experiment."
+    },
+    {
+      "id": "M2",
+      "title": "Single device",
+      "description": "React app storing an Automerge document in IndexedDB.",
+      "finished_when": "The app reloads with its data intact from IndexedDB, shown in a test or results/runs/DATE-persist.md."
+    },
+    {
+      "id": "M3",
+      "title": "Sync",
+      "description": "Connect to a sync server; edit offline in two tabs, reconnect, inspect the merge.",
+      "finished_when": "results/runs/DATE-merge.md (or an automated two-peer test) shows offline edits in two tabs merging."
+    },
+    {
+      "id": "M4",
+      "title": "History",
+      "description": "Show the change history and restore old versions.",
+      "finished_when": "tests/ include restoring a previous version from history."
+    },
+    {
+      "id": "M5",
+      "title": "Compare",
+      "description": "Rebuild the core with ElectricSQL or PowerSync over Postgres; write up the trade-offs.",
+      "finished_when": "docs/compare.md compares the Automerge and Postgres-backed versions, with the second implementation in the repo."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "The app opens and works with the network off",
+      "needs_real_run": true,
+      "evidence": "results/runs/ offline record"
+    },
+    {
+      "id": "D2",
+      "text": "Concurrent offline edits merge without losing either",
+      "needs_real_run": false,
+      "evidence": "results/runs/ merge record or automated test"
+    },
+    {
+      "id": "D3",
+      "text": "You can explain when you would pick a CRDT over server-authoritative sync",
+      "needs_real_run": false,
+      "evidence": "README section answering when to pick a CRDT"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Create a React app and add Automerge Repo. Pin the 2.5 line: npm's latest tag currently points at an alpha.",
+      "code": "npm create vite@latest notes -- --template react-ts\ncd notes\nnpm install @automerge/automerge @automerge/automerge-repo@^2.5 @automerge/automerge-repo-react-hooks@^2.5 \\\n  @automerge/automerge-repo-storage-indexeddb@^2.5 @automerge/automerge-repo-network-websocket@^2.5"
+    },
+    {
+      "step": 2,
+      "text": "Follow the Automerge tutorial to create a Repo with IndexedDB storage and a WebSocket adapter. For development you can sync through Automerge's public server at wss://sync.automerge.org, then run your own later.",
+      "code": null
+    },
+    {
+      "step": 3,
+      "text": "Open the app in two browsers, go offline in one (DevTools → Network → Offline), edit both, reconnect.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "Local-first software (Ink & Switch)",
+      "url": "https://www.inkandswitch.com/local-first/",
+      "note": "The essay that defined the idea.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "principles"
+      ]
+    },
+    {
+      "title": "CRDT resources",
+      "url": "https://crdt.tech",
+      "note": "Papers, talks and implementations.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M3",
+        "CRDT theory"
+      ]
+    },
+    {
+      "title": "CRDTs: the hard parts (Martin Kleppmann)",
+      "url": "https://martin.kleppmann.com/2020/07/06/crdt-hard-parts-hydra.html",
+      "note": "Talk on the edge cases of real CRDTs.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "edge cases"
+      ]
+    },
+    {
+      "title": "Local-First Web",
+      "url": "https://localfirstweb.dev",
+      "note": "Community list of tools and talks.",
+      "group": "Go deeper",
+      "covers": [
+        "M5",
+        "tool landscape"
+      ]
+    },
+    {
+      "title": "Automerge",
+      "url": "https://automerge.org",
+      "note": "Docs and tutorial.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "M3",
+        "M4",
+        "Automerge"
+      ]
+    },
+    {
+      "title": "Yjs",
+      "url": "https://docs.yjs.dev",
+      "note": "Alternative CRDT library.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "alternative CRDT"
+      ]
+    },
+    {
+      "title": "ElectricSQL",
+      "url": "https://electric-sql.com/docs",
+      "note": "Postgres sync engine.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "Postgres sync"
+      ]
+    },
+    {
+      "title": "PowerSync",
+      "url": "https://docs.powersync.com",
+      "note": "Postgres to SQLite sync.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "Postgres sync"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Pre-release packages by accident",
+      "symptom_in_code": "package.json lists alpha versions of automerge-repo"
+    },
+    {
+      "pitfall": "Last-write-wins hidden in app state",
+      "symptom_in_code": "Copying the CRDT into plain React state and writing it back wholesale"
+    },
+    {
+      "pitfall": "Never testing offline",
+      "symptom_in_code": "No record of editing with the network off"
+    },
+    {
+      "pitfall": "Unbounded history",
+      "symptom_in_code": "Document size grows without compaction or snapshots"
+    }
+  ],
+  "questions": [
+    "What makes a data type conflict-free?",
+    "What does local-first give users that a cloud app doesn't?",
+    "When is server-authoritative sync the better choice?",
+    "How do CRDTs handle deletes?"
+  ],
+  "stretch": "Add end-to-end encryption so the sync server can't read the data.",
+  "learning_path": null,
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

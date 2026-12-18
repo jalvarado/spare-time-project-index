@@ -1,0 +1,259 @@
+{
+  "spec_version": "1.2",
+  "id": "llmops",
+  "title": "LLM gateway with tracing and cost tracking",
+  "area": "AI & LLM apps",
+  "level": "Intermediate",
+  "time": "1–2 weekends",
+  "cost": "$0 self-hosted",
+  "cost_band": "free",
+  "summary": "Put a proxy in front of every model call in your other projects: tracing, per-project cost, caching and fallback routing.",
+  "why": "Once you have several LLM projects, you need one place to see what they cost, how slow they are and why a particular answer was bad. A gateway with tracing is how teams run LLMs in production.",
+  "technologies": [
+    "LiteLLM",
+    "Langfuse",
+    "Arize Phoenix",
+    "OpenTelemetry",
+    "Redis"
+  ],
+  "learning_goals": [
+    "Observability for LLM apps",
+    "Token accounting and semantic caching",
+    "Fallbacks, rate limits and model routing"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "All model calls from your projects go through one OpenAI-compatible proxy",
+      "needs_real_run": false,
+      "evidence": "Proxy config.yaml; each project's client pointing at the proxy; README",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Some projects still call providers directly",
+        "met": "Every model-calling project you've built (at least two, or the proxy's test client as a stand-in) goes through the proxy, with no provider keys in app code",
+        "exceeded": "Separate virtual keys per project"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Every call traced with prompt, response, latency, tokens and cost, tagged by project",
+      "needs_real_run": true,
+      "evidence": "Tracing project with traces; results/traces/DATE-sample.json export",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Traces missing cost or project tag",
+        "met": "Every trace has latency, tokens, cost and a project tag",
+        "exceeded": "Session ids and prompt versions on traces too"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Fallback from a hosted model to a local one on error or rate limit",
+      "needs_real_run": true,
+      "evidence": "Fallback config; results/runs/DATE-failover.log with the hosted key broken",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Configured but untested",
+        "met": "Failover shown working with the hosted key broken",
+        "exceeded": "Fallback on slow responses too, with an alert"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Response caching and a per-project budget",
+      "needs_real_run": true,
+      "evidence": "Cache and budget settings; results/runs/ showing cache hits and a budget rejection",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Only one of caching or budgets",
+        "met": "Cache hit rate measured and a budget limit enforced",
+        "exceeded": "Semantic caching with its effect on quality measured"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Proxy",
+      "description": "LiteLLM proxy with a local Ollama model and one hosted model behind aliases.",
+      "finished_when": "results/runs/DATE-aliases.log shows both model aliases answering through the proxy."
+    },
+    {
+      "id": "M2",
+      "title": "Tracing",
+      "description": "Self-host Langfuse and send traces from the proxy; add project and user tags.",
+      "finished_when": "results/traces/DATE-sample.json holds traces from two projects with their tags."
+    },
+    {
+      "id": "M3",
+      "title": "Reliability",
+      "description": "Retries, timeouts and fallbacks; break the hosted key on purpose and watch it fail over.",
+      "finished_when": "results/runs/DATE-failover.log shows the hosted key broken and the local model answering."
+    },
+    {
+      "id": "M4",
+      "title": "Cost control",
+      "description": "Caching with Redis, virtual keys with budgets per project.",
+      "finished_when": "config.yaml sets caching and per-project budgets, and results/runs/ shows cache hits and a budget rejection."
+    },
+    {
+      "id": "M5",
+      "title": "Dashboards",
+      "description": "Cost per feature, p50 and p95 latency, error rate.",
+      "finished_when": "Dashboard definitions or saved queries for cost per feature, p50 and p95 latency and error rate are in the repo and linked from README."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "You can see last week's spend per project",
+      "needs_real_run": true,
+      "evidence": "results/cost/DATE-spend-by-project.csv exported from Langfuse or the proxy's spend API"
+    },
+    {
+      "id": "D2",
+      "text": "Revoking the hosted key doesn't break your apps",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-failover.log"
+    },
+    {
+      "id": "D3",
+      "text": "You can open the exact trace behind any bad answer",
+      "needs_real_run": true,
+      "evidence": "README section showing how to go from an app log line to its trace, with an example trace id"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Start Langfuse locally (needs Docker; uses several containers).",
+      "code": "git clone https://github.com/langfuse/langfuse.git\ncd langfuse\ndocker compose up -d"
+    },
+    {
+      "step": 2,
+      "text": "Install the LiteLLM proxy.",
+      "code": "uv tool install \"litellm[proxy]\""
+    },
+    {
+      "step": 3,
+      "text": "Write config.yaml with model aliases, a fallback and the Langfuse callback.",
+      "code": "model_list:\n  - model_name: local\n    litellm_params:\n      model: ollama/llama3.1:8b\n      api_base: http://localhost:11434\n  - model_name: smart\n    litellm_params:\n      model: anthropic/YOUR_MODEL_ID\n      api_key: os.environ/ANTHROPIC_API_KEY\nrouter_settings:\n  fallbacks: [{\"smart\": [\"local\"]}]\nlitellm_settings:\n  success_callback: [\"langfuse\"]"
+    },
+    {
+      "step": 4,
+      "text": "Set LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY and LANGFUSE_HOST (http://localhost:3000) from a Langfuse project, then start the proxy. If no traces appear, check LiteLLM's Langfuse integration page: the callback name has changed between Langfuse SDK versions (the OpenTelemetry-based one is langfuse_otel).",
+      "code": "litellm --config config.yaml --port 4000"
+    },
+    {
+      "step": 5,
+      "text": "Point any OpenAI-compatible client at http://localhost:4000 and use model \"smart\" or \"local\".",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "LiteLLM proxy docs",
+      "url": "https://docs.litellm.ai",
+      "note": "Config, routing, fallbacks, budgets.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M3",
+        "M4",
+        "proxy config",
+        "fallbacks",
+        "budgets"
+      ]
+    },
+    {
+      "title": "Langfuse self-hosting",
+      "url": "https://langfuse.com/self-hosting",
+      "note": "Running Langfuse with Docker Compose.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "tracing"
+      ]
+    },
+    {
+      "title": "OpenTelemetry GenAI semantic conventions",
+      "url": "https://opentelemetry.io/docs/specs/semconv/gen-ai/",
+      "note": "The emerging standard for LLM spans.",
+      "group": "Go deeper",
+      "covers": [
+        "M2",
+        "span conventions"
+      ]
+    },
+    {
+      "title": "Prompt caching (Claude docs)",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/prompt-caching",
+      "note": "Provider-side caching to cut cost and latency.",
+      "group": "Go deeper",
+      "covers": [
+        "M4",
+        "provider caching"
+      ]
+    },
+    {
+      "title": "Redis",
+      "url": "https://redis.io/docs/latest/",
+      "note": "Cache backend for the cost-control milestone.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "cache backend"
+      ]
+    },
+    {
+      "title": "Arize Phoenix",
+      "url": "https://github.com/Arize-ai/phoenix",
+      "note": "Alternative tracing and eval UI built on OpenTelemetry.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "alternative tracing"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Tracing personal data",
+      "symptom_in_code": "Traces contain raw notes or emails and no masking is configured"
+    },
+    {
+      "pitfall": "Keys committed in config",
+      "symptom_in_code": "api_key: sk-... in config.yaml instead of os.environ/NAME"
+    },
+    {
+      "pitfall": "Caching answers that shouldn't be shared",
+      "symptom_in_code": "Cache key ignores user or temperature"
+    },
+    {
+      "pitfall": "Falling back to a model that can't do the job",
+      "symptom_in_code": "Fallback list mixes tool-using and non-tool models"
+    }
+  ],
+  "questions": [
+    "How does provider prompt caching differ from gateway response caching?",
+    "How would you attribute cost to a feature rather than a project?",
+    "When should a fallback not trigger?",
+    "What should never be stored in a trace?"
+  ],
+  "stretch": "Add a dashboard of cost per feature and latency percentiles.",
+  "learning_path": {
+    "name": "AI engineer",
+    "previous": "evals",
+    "next": "agent"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

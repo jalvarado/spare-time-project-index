@@ -1,0 +1,325 @@
+{
+  "spec_version": "1.2",
+  "id": "privacy",
+  "title": "Privacy-safe data pipeline",
+  "area": "Data engineering",
+  "level": "Intermediate",
+  "time": "2–3 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Detect, mask and pseudonymize personal data as it enters your lakehouse, honour deletion requests, and share a dataset safely.",
+  "why": "Personal data turns up in every pipeline, and the rules on it (GDPR, CCPA and others) shape the architecture: where data lands, who sees raw values, and how you delete a person from immutable files. Building it in once makes privacy a design habit rather than a clean-up project.",
+  "technologies": [
+    "Presidio",
+    "spaCy",
+    "Faker",
+    "dbt",
+    "DuckDB",
+    "Iceberg"
+  ],
+  "learning_goals": [
+    "PII detection and measuring its precision and recall",
+    "Pseudonymization vs anonymization, and re-identification risk",
+    "Right to erasure on immutable storage: deletes, snapshots, orphan files"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A synthetic source with realistic PII (names, emails, phones, addresses, free-text tickets) generated with Faker",
+      "needs_real_run": false,
+      "evidence": "scripts/generate.py with a fixed seed; eval/pii_truth.csv recording where PII was placed",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Columns only, no free text",
+        "met": "PII in columns and free text, with a ground-truth record",
+        "exceeded": "Several locales and harder cases such as addresses inside sentences"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "PII detection on columns and free text with Presidio, with precision and recall measured against ground truth",
+      "needs_real_run": true,
+      "evidence": "scripts/detect.py; results/privacy/DATE-detection.csv with precision and recall per entity type",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Detection run but not measured",
+        "met": "Precision and recall per entity type against ground truth, with recall of at least 0.9 for emails and phone numbers (or the gap explained)",
+        "exceeded": "Custom recognizers added and their effect measured"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Raw PII confined to one restricted layer; everything downstream uses keyed pseudonyms, masks or nothing",
+      "needs_real_run": false,
+      "evidence": "dbt models or scripts for restricted and safe layers; access rules; tests/test_no_raw_pii.py scanning downstream tables",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Masking applied, but raw values still downstream",
+        "met": "Raw PII only in the restricted layer, checked by a test",
+        "exceeded": "Key rotation and access logging"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "A right-to-erasure flow that removes a person from every table and from old snapshots and files",
+      "needs_real_run": true,
+      "evidence": "scripts/erase.py; results/privacy/DATE-erasure.md showing tables, snapshots and files checked",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Rows deleted, snapshots or files not checked",
+        "met": "Person gone from tables, snapshots and data files, verified by script",
+        "exceeded": "Erasure automated with an audit record"
+      }
+    },
+    {
+      "id": "G5",
+      "text": "A shareable extract whose re-identification risk you have checked",
+      "needs_real_run": true,
+      "evidence": "results/privacy/DATE-kanon.csv with k per quasi-identifier group; docs/adr on the release",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Extract created without a risk check",
+        "met": "k-anonymity checked with k ≥ 5 for every group",
+        "exceeded": "Differential privacy for aggregates with a stated epsilon"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Generate data",
+      "description": "Faker customers, orders and support tickets with PII in columns and in free text. Keep a record of where the PII is.",
+      "finished_when": "scripts/generate.py (fixed seed) and eval/pii_truth.csv are committed, with synthetic data only."
+    },
+    {
+      "id": "M2",
+      "title": "Detect",
+      "description": "Run Presidio over every column and ticket; compare with your record; tune score thresholds and add custom recognizers.",
+      "finished_when": "results/privacy/DATE-detection.csv has precision and recall per entity type."
+    },
+    {
+      "id": "M3",
+      "title": "Protect",
+      "description": "Land raw data in a restricted schema; dbt models pseudonymize with HMAC (key kept outside the repo), mask or drop fields; document each column's treatment.",
+      "finished_when": "tests/test_no_raw_pii.py passes against the safe layers."
+    },
+    {
+      "id": "M4",
+      "title": "Erase",
+      "description": "Delete a customer across raw and derived tables, expire Iceberg snapshots, then confirm the old data files are gone too. In a test, expiring snapshots with PyIceberg left the old file on disk, so check at the file level and clean up orphan files.",
+      "finished_when": "results/privacy/DATE-erasure.md shows the person gone from tables, snapshots and data files, with a file-level check."
+    },
+    {
+      "id": "M5",
+      "title": "Share",
+      "description": "Build an aggregated, generalized extract and check k-anonymity on quasi-identifiers such as postcode, birth year and gender.",
+      "finished_when": "results/privacy/DATE-kanon.csv shows k ≥ 5 for every quasi-identifier group in the extract."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "You know Presidio's precision and recall on your data",
+      "needs_real_run": true,
+      "evidence": "results/privacy/ detection file"
+    },
+    {
+      "id": "D2",
+      "text": "No table outside the restricted layer holds a raw email, phone or name",
+      "needs_real_run": false,
+      "evidence": "tests/test_no_raw_pii.py passing"
+    },
+    {
+      "id": "D3",
+      "text": "After an erasure request, the person's data is gone from tables, snapshots and files",
+      "needs_real_run": true,
+      "evidence": "results/privacy/ erasure file with a file-level check"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Install the tools and Presidio's default spaCy model (about 400 MB; en_core_web_sm is a faster, less accurate option).",
+      "code": "uv init privacy-lab && cd privacy-lab\nuv add presidio-analyzer presidio-anonymizer faker duckdb \"pyiceberg[sql-sqlite,pyarrow]\"\nuv run python -m spacy download en_core_web_lg"
+    },
+    {
+      "step": 2,
+      "text": "Generate a raw table with PII in columns and in free text.",
+      "code": "from faker import Faker\nimport duckdb\n\nfake = Faker()\nFaker.seed(7)\nrows = [(i, fake.name(), fake.email(), fake.phone_number(), fake.postcode(),\n         f\"{fake.first_name()} says the parcel to {fake.street_address()} never arrived\")\n        for i in range(10_000)]\ncon = duckdb.connect(\"lab.duckdb\")\ncon.execute(\"CREATE OR REPLACE TABLE raw_customers \"\n            \"(id INT, name TEXT, email TEXT, phone TEXT, postcode TEXT, ticket TEXT)\")\ncon.executemany(\"INSERT INTO raw_customers VALUES (?, ?, ?, ?, ?, ?)\", rows)"
+    },
+    {
+      "step": 3,
+      "text": "Detect PII in the free text and look at what it finds.",
+      "code": "from presidio_analyzer import AnalyzerEngine\n\nanalyzer = AnalyzerEngine()  # uses en_core_web_lg\nfor (ticket,) in con.execute(\"SELECT ticket FROM raw_customers LIMIT 5\").fetchall():\n    found = analyzer.analyze(text=ticket, language=\"en\")\n    print([(r.entity_type, ticket[r.start:r.end], round(r.score, 2)) for r in found])"
+    },
+    {
+      "step": 4,
+      "text": "Replace PII with keyed pseudonyms, not plain hashes, which can be reversed by hashing every likely email.",
+      "code": "import hmac, hashlib, os\nfrom presidio_anonymizer import AnonymizerEngine\nfrom presidio_anonymizer.entities import OperatorConfig\n\nKEY = os.environ[\"PSEUDONYM_KEY\"].encode()  # outside the repo; rotating it unlinks old pseudonyms\npseudonym = lambda v: hmac.new(KEY, v.encode(), hashlib.sha256).hexdigest()[:16]\n\ndef scrub(text: str) -> str:\n    found = analyzer.analyze(text=text, language=\"en\")\n    return AnonymizerEngine().anonymize(text=text, analyzer_results=found, operators={\n        \"DEFAULT\": OperatorConfig(\"replace\", {\"new_value\": \"<PII>\"}),\n        \"EMAIL_ADDRESS\": OperatorConfig(\"custom\", {\"lambda\": pseudonym}),\n    }).text"
+    },
+    {
+      "step": 5,
+      "text": "Expect false positives. In a test run, Presidio labelled a US phone number as a UK NHS number; measuring against your record is how you find these.",
+      "code": null
+    },
+    {
+      "step": 6,
+      "text": "For erasure on Iceberg (after loading the data there, as in the lakehouse project), delete the rows and expire old snapshots, then check the files on disk.",
+      "code": "import datetime as dt\ntbl.delete(delete_filter=\"customer_id == 42\")\ntbl.maintenance.expire_snapshots().older_than(dt.datetime.now(dt.timezone.utc)).commit()\n# Now confirm no remaining data file still contains customer 42."
+    }
+  ],
+  "reading": [
+    {
+      "title": "GDPR text (gdpr-info.eu)",
+      "url": "https://gdpr-info.eu",
+      "note": "Readable copy of the regulation; start with Articles 4, 5, 17 and 25.",
+      "group": "Start here",
+      "covers": [
+        "M3",
+        "M4",
+        "legal basis",
+        "erasure"
+      ]
+    },
+    {
+      "title": "Guide to protecting the confidentiality of PII (NIST SP 800-122)",
+      "url": "https://csrc.nist.gov/pubs/sp/800/122/final",
+      "note": "What counts as PII and how to protect it.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M2",
+        "what counts as PII"
+      ]
+    },
+    {
+      "title": "De-identifying government datasets (NIST SP 800-188)",
+      "url": "https://csrc.nist.gov/pubs/sp/800/188/final",
+      "note": "Pseudonymization, generalization and re-identification risk.",
+      "group": "Start here",
+      "covers": [
+        "M3",
+        "M5",
+        "de-identification",
+        "re-identification risk"
+      ]
+    },
+    {
+      "title": "Robust de-anonymization of large sparse datasets (Narayanan and Shmatikov)",
+      "url": "https://arxiv.org/abs/cs/0610105",
+      "note": "The Netflix Prize re-identification paper.",
+      "group": "Go deeper",
+      "covers": [
+        "M5",
+        "re-identification attacks"
+      ]
+    },
+    {
+      "title": "OpenDP",
+      "url": "https://opendp.org",
+      "note": "Differential privacy library, for the stretch goal.",
+      "group": "Go deeper",
+      "covers": [
+        "M5",
+        "differential privacy"
+      ]
+    },
+    {
+      "title": "Microsoft Presidio",
+      "url": "https://microsoft.github.io/presidio/",
+      "note": "Analyzer, anonymizer and custom recognizers.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "M3",
+        "detection",
+        "anonymization"
+      ]
+    },
+    {
+      "title": "Faker",
+      "url": "https://faker.readthedocs.io",
+      "note": "Synthetic personal data.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "synthetic data"
+      ]
+    },
+    {
+      "title": "Iceberg table maintenance",
+      "url": "https://iceberg.apache.org/docs/latest/maintenance/",
+      "note": "Expiring snapshots and removing orphan files.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "snapshot expiry",
+        "orphan files"
+      ]
+    },
+    {
+      "title": "PyIceberg",
+      "url": "https://py.iceberg.apache.org",
+      "note": "Deletes and maintenance from Python.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "deletes"
+      ]
+    },
+    {
+      "title": "dbt",
+      "url": "https://docs.getdbt.com",
+      "note": "Models that pseudonymize and mask.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "safe layers"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Plain hashes as pseudonyms",
+      "symptom_in_code": "sha256(email) with no key; reversible by hashing likely emails"
+    },
+    {
+      "pitfall": "Trusting detection without measuring it",
+      "symptom_in_code": "No ground-truth file; detector output treated as complete"
+    },
+    {
+      "pitfall": "Erasure that stops at the table",
+      "symptom_in_code": "DELETE run but old snapshots and data files never checked"
+    },
+    {
+      "pitfall": "Real personal data in the repo",
+      "symptom_in_code": "Real names or exports in data/ or eval/"
+    },
+    {
+      "pitfall": "Pseudonymisation key in the repo",
+      "symptom_in_code": "HMAC key in code, dbt vars or a committed .env, so anyone with the repo can reverse the pseudonyms"
+    }
+  ],
+  "questions": [
+    "What is the difference between pseudonymization and anonymization?",
+    "Why does a keyed hash protect better than a plain hash?",
+    "How can a dataset with no names still identify people?",
+    "Why is deletion harder on immutable storage formats?"
+  ],
+  "stretch": "Publish aggregate statistics with differential privacy using OpenDP.",
+  "learning_path": {
+    "name": "Modern data platform",
+    "previous": "elt",
+    "next": "catalog"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

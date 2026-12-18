@@ -1,0 +1,271 @@
+{
+  "spec_version": "1.2",
+  "id": "semantic",
+  "title": "Semantic layer and BI as code",
+  "area": "Data engineering",
+  "level": "Intermediate",
+  "time": "2 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Define metrics once and serve them consistently to dashboards, notebooks and an LLM that answers questions in plain English.",
+  "why": "The same metric computed three ways in three dashboards is the most common analytics failure. A semantic layer defines metrics once, and it is also the safest way to let an LLM answer data questions.",
+  "technologies": [
+    "dbt MetricFlow",
+    "Cube",
+    "Evidence.dev",
+    "Apache Superset",
+    "Text-to-SQL"
+  ],
+  "learning_goals": [
+    "Metric definitions and governance",
+    "BI-as-code workflows in Git",
+    "Grounding text-to-SQL in a semantic layer"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Define 5–10 metrics (revenue, active users, retention) once, in a semantic layer over your dbt models",
+      "needs_real_run": false,
+      "evidence": "models/ semantic models and metrics YAML; mf validate-configs output in results/",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Fewer than 5 metrics, or defined in dashboards",
+        "met": "5–10 metrics defined once and validated",
+        "exceeded": "Derived and ratio metrics with documentation"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Serve them to a BI-as-code dashboard kept in Git",
+      "needs_real_run": false,
+      "evidence": "dashboards/ (Evidence pages) in Git; build passes in CI",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Dashboard queries raw tables",
+        "met": "Every chart reads a named metric",
+        "exceeded": "Dashboard build checked in CI on every pull request"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Answer plain-English questions by having an LLM pick metrics and dimensions, not write raw SQL",
+      "needs_real_run": false,
+      "evidence": "Tool code mapping a question to metric, dimensions and filters; tests/test_ask.py",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "LLM writes SQL that mentions metrics",
+        "met": "LLM only chooses from listed metrics and dimensions; queries run through the layer",
+        "exceeded": "Exposed through your MCP server"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Compare that against unrestricted text-to-SQL on 20 questions",
+      "needs_real_run": true,
+      "evidence": "eval/questions.csv (20 with answers); results/semantic/DATE-compare.csv",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Fewer than 20 questions",
+        "met": "Both routes scored on 20 questions",
+        "exceeded": "Failure categories analysed in README"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Models",
+      "description": "Reuse the ELT project's marts, or load a sample like the jaffle-shop data.",
+      "finished_when": "dbt build passes, with its output in results/runs/, using marts from the ELT project or the jaffle-shop sample."
+    },
+    {
+      "id": "M2",
+      "title": "Metrics",
+      "description": "Semantic models and metrics in dbt MetricFlow, or a Cube data model.",
+      "finished_when": "results/semantic/DATE-validate.txt shows mf validate-configs passing, plus one mf query result."
+    },
+    {
+      "id": "M3",
+      "title": "Dashboards",
+      "description": "Evidence.dev pages that query the metrics; review dashboards in pull requests.",
+      "finished_when": "dashboards/ builds locally, with each chart reading a named metric."
+    },
+    {
+      "id": "M4",
+      "title": "Ask in English",
+      "description": "An LLM tool that maps a question to metric + group-by + filter, run through the layer.",
+      "finished_when": "tests/test_ask.py maps sample questions to metric, dimensions and filters."
+    },
+    {
+      "id": "M5",
+      "title": "Evaluate",
+      "description": "20 questions with known answers: semantic-layer route vs raw text-to-SQL.",
+      "finished_when": "results/semantic/DATE-compare.csv scores both routes on 20 questions with stored expected answers."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "Every dashboard number comes from a named metric",
+      "needs_real_run": false,
+      "evidence": "Search of dashboards/ shows no raw-table queries; each chart names a metric"
+    },
+    {
+      "id": "D2",
+      "text": "The LLM route answers more of your 20 questions correctly than raw text-to-SQL, or you know why not",
+      "needs_real_run": true,
+      "evidence": "results/semantic/ comparison file and README explanation"
+    },
+    {
+      "id": "D3",
+      "text": "Dashboard changes are reviewed as code",
+      "needs_real_run": false,
+      "evidence": "CI workflow building dashboards/ on pull requests, or a reviewed dashboard pull request linked in PROGRESS.md"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Install MetricFlow for dbt Core with DuckDB.",
+      "code": "uv add \"dbt-metricflow[duckdb]\""
+    },
+    {
+      "step": 2,
+      "text": "Add a semantic model and a metric to your dbt project (YAML). MetricFlow also needs a time spine model (see the time spine docs), or validation fails. Then query it.",
+      "code": "uv run mf validate-configs\nuv run mf query --metrics revenue --group-by metric_time__month"
+    },
+    {
+      "step": 3,
+      "text": "Create an Evidence project for dashboards.",
+      "code": "npx degit evidence-dev/template dashboards\ncd dashboards && npm install && npm run dev"
+    },
+    {
+      "step": 4,
+      "text": "Expose 'list metrics' and 'query metric' as tools through your MCP server project.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "About MetricFlow (dbt docs)",
+      "url": "https://docs.getdbt.com/docs/build/about-metricflow",
+      "note": "Semantic models, measures and metrics.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "metrics",
+        "semantic models"
+      ]
+    },
+    {
+      "title": "The missing piece of the modern data stack (Benn Stancil)",
+      "url": "https://benn.substack.com/p/metrics-layer",
+      "note": "The essay that started the metrics-layer debate.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "why a metrics layer"
+      ]
+    },
+    {
+      "title": "BIRD text-to-SQL benchmark",
+      "url": "https://bird-bench.github.io",
+      "note": "How hard realistic text-to-SQL really is.",
+      "group": "Go deeper",
+      "covers": [
+        "M5",
+        "text-to-SQL difficulty"
+      ]
+    },
+    {
+      "title": "MetricFlow time spine",
+      "url": "https://docs.getdbt.com/docs/build/metricflow-time-spine",
+      "note": "Required model for MetricFlow.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "time spine"
+      ]
+    },
+    {
+      "title": "jaffle-shop sample project",
+      "url": "https://github.com/dbt-labs/jaffle-shop",
+      "note": "Sample data if you skip the ELT project.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "sample data"
+      ]
+    },
+    {
+      "title": "Cube",
+      "url": "https://cube.dev/docs",
+      "note": "Alternative semantic layer with APIs.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "alternative layer"
+      ]
+    },
+    {
+      "title": "Evidence",
+      "url": "https://docs.evidence.dev",
+      "note": "BI as code in Markdown and SQL.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "BI as code"
+      ]
+    },
+    {
+      "title": "Apache Superset",
+      "url": "https://superset.apache.org/docs/intro",
+      "note": "Classic open-source BI.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "alternative BI"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Metrics duplicated in dashboards",
+      "symptom_in_code": "SUM() and CASE logic inside dashboard SQL"
+    },
+    {
+      "pitfall": "Missing time spine",
+      "symptom_in_code": "mf validate-configs errors about the time spine"
+    },
+    {
+      "pitfall": "Letting the LLM free-write SQL",
+      "symptom_in_code": "The tool prompt includes table schemas and asks for SQL"
+    },
+    {
+      "pitfall": "Scoring by eye",
+      "symptom_in_code": "No expected answers stored for the 20 questions"
+    }
+  ],
+  "questions": [
+    "Why is a semantic layer safer than text-to-SQL for an LLM?",
+    "What is a time spine for?",
+    "How would you handle a question your metrics can't answer?",
+    "Where should the definition of active user live, and who owns it?"
+  ],
+  "stretch": "Expose the semantic layer to an assistant through your MCP server.",
+  "learning_path": {
+    "name": "Modern data platform",
+    "previous": "catalog",
+    "next": null
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

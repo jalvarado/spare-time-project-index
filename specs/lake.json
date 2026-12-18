@@ -1,0 +1,316 @@
+{
+  "spec_version": "1.2",
+  "id": "lake",
+  "title": "Local lakehouse on open table formats",
+  "area": "Data engineering",
+  "level": "Starter",
+  "time": "2 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Land NYC taxi or GitHub Archive data in an S3-compatible store as Iceberg tables and query it from several engines.",
+  "why": "Open table formats (Iceberg, Delta, DuckLake) are now the default storage layer for analytics. Building a lakehouse on your laptop shows what the format actually does: snapshots, schema evolution and the separation of storage from the engines that query it.",
+  "technologies": [
+    "DuckDB",
+    "Apache Iceberg",
+    "DuckLake",
+    "Garage / SeaweedFS",
+    "PyIceberg",
+    "Trino"
+  ],
+  "learning_goals": [
+    "Table formats: snapshots, time travel, schema evolution",
+    "Partitioning and file sizing",
+    "Separating storage from compute"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Load a year of NYC taxi trips into Iceberg tables in an S3-compatible object store",
+      "needs_real_run": true,
+      "evidence": "scripts/load.py; results/lake/DATE-load.json with row counts per month and snapshot ids",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Local disk only, or fewer than 12 months",
+        "met": "12 months in an S3-compatible store behind a SQL or REST catalog",
+        "exceeded": "Idempotent reloads (re-running a month doesn't duplicate rows) and a compaction step"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Use time travel, schema evolution and partition evolution on purpose",
+      "needs_real_run": true,
+      "evidence": "scripts/evolve.py; results/lake/DATE-evolution.md with each query and its output",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One of the three features shown",
+        "met": "Time travel, a schema change and a partition change, each with output",
+        "exceeded": "A bad write rolled back as well"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Query the same tables from DuckDB and Trino (or Spark)",
+      "needs_real_run": true,
+      "evidence": "queries/ per engine; results/lake/DATE-engines.csv",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One engine",
+        "met": "Two engines read the same table and return the same results",
+        "exceeded": "Three engines, with timings and plans"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Compare Iceberg with DuckLake on setup effort and query speed",
+      "needs_real_run": true,
+      "evidence": "docs/adr/ on the format choice; results/lake/DATE-format-compare.csv",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Qualitative notes only",
+        "met": "Setup steps and query timings compared",
+        "exceeded": "Concurrent writers compared too"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Files first",
+      "description": "Download monthly Parquet files and query them directly with DuckDB to get a feel for the data.",
+      "finished_when": "results/lake/DATE-raw-counts.csv lists DuckDB row counts per month over the raw Parquet."
+    },
+    {
+      "id": "M2",
+      "title": "Iceberg on local disk",
+      "description": "PyIceberg with a SQLite catalog; append month by month; inspect the metadata files.",
+      "finished_when": "results/lake/DATE-load.json shows an Iceberg table with two or more snapshots, plus a listing of its metadata files."
+    },
+    {
+      "id": "M3",
+      "title": "Object storage",
+      "description": "Move the warehouse to Garage, SeaweedFS or MinIO, behind a catalog (keep the SQL catalog, or try a REST catalog).",
+      "finished_when": "The warehouse in config points at object storage behind a catalog, and results/lake/DATE-load.json lists 12 months."
+    },
+    {
+      "id": "M4",
+      "title": "Engines and formats",
+      "description": "Query from DuckDB and Trino; compare plans and timings. Load the same months into DuckLake and compare setup effort and query speed with Iceberg.",
+      "finished_when": "results/lake/DATE-engines.csv shows a second engine reading the same table, and results/lake/DATE-format-compare.csv compares Iceberg with DuckLake."
+    },
+    {
+      "id": "M5",
+      "title": "Evolve",
+      "description": "Add a column, change partitioning from month to day, roll back a bad write with time travel.",
+      "finished_when": "results/lake/DATE-evolution.md shows a new column, a partition change and a rollback, each with its query and output."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "You can query the table as it was before yesterday's load",
+      "needs_real_run": true,
+      "evidence": "results/lake/ evolution file with a query by snapshot id or timestamp and its output"
+    },
+    {
+      "id": "D2",
+      "text": "Two engines read the same table without copying data",
+      "needs_real_run": true,
+      "evidence": "results/lake/DATE-engines.csv with matching row counts or checksums from two engines reading the same table"
+    },
+    {
+      "id": "D3",
+      "text": "You can explain what a manifest file is",
+      "needs_real_run": false,
+      "evidence": "README section explaining manifests, with a listing of the table's real metadata files"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Download a month of trips (about 50 MB).",
+      "code": "mkdir -p raw && curl -L -o raw/yellow_2024-01.parquet \\\n  https://d37ci6vzurbjkk.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet"
+    },
+    {
+      "step": 2,
+      "text": "Install PyIceberg with the SQLite catalog, plus DuckDB.",
+      "code": "uv init lakehouse && cd lakehouse\nuv add \"pyiceberg[sql-sqlite,pyarrow]\" duckdb"
+    },
+    {
+      "step": 3,
+      "text": "Create a catalog and an Iceberg table, and append the file.",
+      "code": "import os, pyarrow.parquet as pq\nos.environ[\"PYICEBERG_DOWNCAST_NS_TIMESTAMP_TO_US_ON_WRITE\"] = \"true\"  # Iceberg v2 stores microseconds\nfrom pyiceberg.catalog.sql import SqlCatalog\n\nos.makedirs(\"warehouse\", exist_ok=True)\ncat = SqlCatalog(\"local\", uri=\"sqlite:///warehouse/catalog.db\",\n                 warehouse=f\"file://{os.path.abspath('warehouse')}\")\ncat.create_namespace_if_not_exists(\"nyc\")\ndf = pq.read_table(\"raw/yellow_2024-01.parquet\")\ntbl = cat.create_table_if_not_exists(\"nyc.trips\", schema=df.schema)\ntbl.append(df)\nprint(tbl.inspect.snapshots())"
+    },
+    {
+      "step": 4,
+      "text": "Try DuckLake for comparison, straight from the DuckDB CLI.",
+      "code": "INSTALL ducklake;\nATTACH 'ducklake:meta.ducklake' AS lake (DATA_PATH 'lake_data/');\nCREATE TABLE lake.trips AS SELECT * FROM 'raw/*.parquet';\nSELECT * FROM lake.snapshots();"
+    }
+  ],
+  "reading": [
+    {
+      "title": "Lakehouse paper (Armbrust et al., CIDR 2021)",
+      "url": "https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf",
+      "note": "Why warehouses moved onto open formats.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "lakehouse concept"
+      ]
+    },
+    {
+      "title": "Apache Iceberg docs",
+      "url": "https://iceberg.apache.org/docs/latest/",
+      "note": "Read the table spec overview and 'evolution' pages.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M5",
+        "evolution",
+        "time travel"
+      ]
+    },
+    {
+      "title": "Iceberg table spec",
+      "url": "https://iceberg.apache.org/spec/",
+      "note": "Metadata, manifests and snapshots in detail.",
+      "group": "Go deeper",
+      "covers": [
+        "M2",
+        "manifests",
+        "snapshots"
+      ]
+    },
+    {
+      "title": "DuckLake",
+      "url": "https://ducklake.select",
+      "note": "A format that keeps metadata in a SQL database.",
+      "group": "Go deeper",
+      "covers": [
+        "M5",
+        "format comparison"
+      ]
+    },
+    {
+      "title": "SeaweedFS",
+      "url": "https://github.com/seaweedfs/seaweedfs",
+      "note": "Alternative S3-compatible store.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "object storage"
+      ]
+    },
+    {
+      "title": "Lakekeeper",
+      "url": "https://github.com/lakekeeper/lakekeeper",
+      "note": "Iceberg REST catalog for the object-storage milestone.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "REST catalog"
+      ]
+    },
+    {
+      "title": "Iceberg Spark quickstart",
+      "url": "https://iceberg.apache.org/spark-quickstart/",
+      "note": "For the Spark engine comparison.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "Spark engine"
+      ]
+    },
+    {
+      "title": "PyIceberg",
+      "url": "https://py.iceberg.apache.org",
+      "note": "Python client and catalogs.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "M5",
+        "Python client"
+      ]
+    },
+    {
+      "title": "DuckDB docs",
+      "url": "https://duckdb.org/docs/",
+      "note": "Iceberg and DuckLake extensions.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M4",
+        "DuckDB engine"
+      ]
+    },
+    {
+      "title": "Trino",
+      "url": "https://trino.io/docs/current/",
+      "note": "Iceberg connector.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "Trino engine"
+      ]
+    },
+    {
+      "title": "Garage",
+      "url": "https://garagehq.deuxfleurs.fr",
+      "note": "Lightweight self-hosted S3 store.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "object storage"
+      ]
+    },
+    {
+      "title": "NYC TLC trip records",
+      "url": "https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page",
+      "note": "The dataset.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "dataset"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Nanosecond timestamps",
+      "symptom_in_code": "UnsupportedPyArrowTypeException on timestamp[ns] during append"
+    },
+    {
+      "pitfall": "Many tiny files",
+      "symptom_in_code": "One small append per day, slow scans and no compaction"
+    },
+    {
+      "pitfall": "Relative warehouse paths",
+      "symptom_in_code": "warehouse=file://warehouse without an absolute path; other directories can't find the files"
+    },
+    {
+      "pitfall": "Data committed to Git",
+      "symptom_in_code": "raw/*.parquet tracked instead of ignored with a download script"
+    }
+  ],
+  "questions": [
+    "What's the difference between a manifest list and a manifest file?",
+    "How does partition evolution avoid rewriting old data?",
+    "Why can two engines safely read the same table?",
+    "What do you give up when you expire snapshots?"
+  ],
+  "stretch": "Run the same query in DuckDB, Trino and Spark and compare plans.",
+  "learning_path": {
+    "name": "Modern data platform",
+    "previous": "bench",
+    "next": "elt"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

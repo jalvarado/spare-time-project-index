@@ -1,0 +1,301 @@
+{
+  "spec_version": "1.2",
+  "id": "chaos",
+  "title": "Load and chaos testing",
+  "area": "Platform & ops",
+  "level": "Intermediate",
+  "time": "1–2 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Push your services to their limits and inject latency, failures and partitions to see which resilience patterns actually help.",
+  "why": "Resilience patterns are easy to name and hard to get right. Load and fault injection show which timeouts, retries and circuit breakers actually help, and which make things worse.",
+  "technologies": [
+    "k6",
+    "Toxiproxy",
+    "Chaos Mesh",
+    "Resilience4j / Polly"
+  ],
+  "learning_goals": [
+    "Timeouts, retries, circuit breakers and backpressure",
+    "Capacity planning from load curves",
+    "Running game days"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A k6 load profile for the main user journey, with thresholds",
+      "needs_real_run": false,
+      "evidence": "load/ k6 scripts with thresholds; docs/slo.md (or the observability project's SLOs) stating the latency and error objectives; results/load/DATE-baseline.json",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Script without thresholds",
+        "met": "Ramp profile whose k6 thresholds equal the SLO in docs/slo.md",
+        "exceeded": "Several journeys with realistic mixes"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Find the throughput where latency or errors break your SLO",
+      "needs_real_run": true,
+      "evidence": "results/load/DATE-breaking-point.csv with throughput, latency and errors per stage",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One load level",
+        "met": "Breaking point and the first failing component identified",
+        "exceeded": "Capacity model predicting the breaking point"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Inject latency, errors and outages with Toxiproxy (Docker) or Chaos Mesh (Kubernetes)",
+      "needs_real_run": true,
+      "evidence": "Toxiproxy or Chaos Mesh config in the repo; results/chaos/DATE-faults.md",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One fault type",
+        "met": "Latency, errors and outage each injected with recorded effect",
+        "exceeded": "Fault scenarios scripted and repeatable"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Add timeouts, retries with jitter, circuit breakers and backpressure, and show the before and after",
+      "needs_real_run": true,
+      "evidence": "Resilience code (timeouts, retries with jitter, breakers, shedding); before and after files in results/load/ for each pattern",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Patterns added without re-testing",
+        "met": "Each pattern added with a before and after run",
+        "exceeded": "Retry budgets and adaptive concurrency limits"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Baseline load",
+      "description": "Ramp test with k6; record the latency curve and breaking point.",
+      "finished_when": "load/ holds the k6 script with thresholds, and results/load/DATE-baseline.json and DATE-breaking-point.csv are committed."
+    },
+    {
+      "id": "M2",
+      "title": "Inject faults",
+      "description": "Put Toxiproxy between services and their dependencies; add latency and resets.",
+      "finished_when": "Toxiproxy or Chaos Mesh config is in the repo, and results/chaos/DATE-faults.md records each fault with its hypothesis and observed effect."
+    },
+    {
+      "id": "M3",
+      "title": "Observe",
+      "description": "Use the observability stack to see how failures spread.",
+      "finished_when": "results/chaos/DATE-faults.md links a trace or dashboard export for each fault, showing where errors spread."
+    },
+    {
+      "id": "M4",
+      "title": "Fix",
+      "description": "Timeouts on every call, bounded retries with jitter, circuit breakers, load shedding.",
+      "finished_when": "results/load/ holds a before and after run for each pattern (timeouts, retries, breakers, shedding)."
+    },
+    {
+      "id": "M5",
+      "title": "Game day",
+      "description": "Script a scenario, run it, write a short post-incident review.",
+      "finished_when": "The game-day script and docs/postmortems/DATE.md are committed."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "You know your system's breaking point and the first thing that breaks",
+      "needs_real_run": true,
+      "evidence": "results/load/ breaking-point file and README explanation"
+    },
+    {
+      "id": "D2",
+      "text": "A slow dependency no longer takes down the whole checkout",
+      "needs_real_run": true,
+      "evidence": "results/load/ before and after runs for the slow-dependency scenario, with checkout error rate and p95 within the SLO after the fix"
+    },
+    {
+      "id": "D3",
+      "text": "You have one written post-incident review",
+      "needs_real_run": true,
+      "evidence": "docs/postmortems/DATE.md"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Write a k6 script with stages and thresholds.",
+      "code": "import http from 'k6/http';\nimport { check } from 'k6';\n\nexport const options = {\n  stages: [{ duration: '1m', target: 50 }, { duration: '3m', target: 200 }, { duration: '1m', target: 0 }],\n  thresholds: { http_req_failed: ['rate<0.01'], http_req_duration: ['p(95)<500'] },\n};\n\nexport default function () {\n  const r = http.post('http://localhost:8000/checkout', JSON.stringify({ sku: 'A1', qty: 1 }),\n                      { headers: { 'Content-Type': 'application/json' } });\n  check(r, { 'status 200': (res) => res.status === 200 });\n}"
+    },
+    {
+      "step": 2,
+      "text": "Run it.",
+      "code": "k6 run load.js"
+    },
+    {
+      "step": 3,
+      "text": "Put Toxiproxy in front of a dependency and add 500 ms of latency. Install toxiproxy-cli on your machine (brew install toxiproxy, or the release binary). --net host only works on Linux; on macOS run the toxiproxy-server binary directly.",
+      "code": "docker run -d --name toxiproxy --net host ghcr.io/shopify/toxiproxy\ntoxiproxy-cli create -l localhost:25432 -u localhost:5432 payments_db\ntoxiproxy-cli toxic add -t latency -a latency=500 payments_db"
+    },
+    {
+      "step": 4,
+      "text": "Point the service at port 25432, re-run the load test and compare.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "Circuit breaker (Martin Fowler)",
+      "url": "https://martinfowler.com/bliki/CircuitBreaker.html",
+      "note": "The pattern explained.",
+      "group": "Start here",
+      "covers": [
+        "M4",
+        "circuit breakers"
+      ]
+    },
+    {
+      "title": "Using load shedding to avoid overload (AWS Builders' Library)",
+      "url": "https://aws.amazon.com/builders-library/using-load-shedding-to-avoid-overload/",
+      "note": "Backpressure and shedding.",
+      "group": "Start here",
+      "covers": [
+        "M4",
+        "load shedding"
+      ]
+    },
+    {
+      "title": "Postmortem culture (Google SRE book)",
+      "url": "https://sre.google/sre-book/postmortem-culture/",
+      "note": "For the game-day write-up.",
+      "group": "Start here",
+      "covers": [
+        "M5",
+        "post-incident review"
+      ]
+    },
+    {
+      "title": "Timeouts, retries and backoff with jitter (AWS Builders' Library)",
+      "url": "https://aws.amazon.com/builders-library/timeouts-retries-and-backoff-with-jitter/",
+      "note": "The best short read on retries.",
+      "group": "Start here",
+      "covers": [
+        "M4",
+        "timeouts",
+        "retries"
+      ]
+    },
+    {
+      "title": "Principles of Chaos Engineering",
+      "url": "https://principlesofchaos.org",
+      "note": "One page of principles.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M5",
+        "chaos principles"
+      ]
+    },
+    {
+      "title": "Release It!, 2nd ed. (Michael Nygard)",
+      "url": "https://pragprog.com/titles/mnee2/release-it-second-edition/",
+      "note": "Stability patterns and anti-patterns.",
+      "group": "Go deeper",
+      "covers": [
+        "M4",
+        "stability patterns"
+      ]
+    },
+    {
+      "title": "Polly",
+      "url": "https://www.pollydocs.org",
+      "note": "Resilience library for .NET.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        ".NET resilience"
+      ]
+    },
+    {
+      "title": "Grafana k6",
+      "url": "https://grafana.com/docs/k6/latest/",
+      "note": "Scripting and thresholds.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "load testing"
+      ]
+    },
+    {
+      "title": "Toxiproxy",
+      "url": "https://github.com/Shopify/toxiproxy",
+      "note": "TCP fault injection.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "fault injection"
+      ]
+    },
+    {
+      "title": "Chaos Mesh",
+      "url": "https://chaos-mesh.org/docs/",
+      "note": "Kubernetes fault injection.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "Kubernetes faults"
+      ]
+    },
+    {
+      "title": "Resilience4j",
+      "url": "https://resilience4j.readme.io",
+      "note": "JVM resilience library.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "JVM resilience"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Retries without backoff or limits",
+      "symptom_in_code": "Retry loops with fixed sleep and no cap; load multiplies during failures"
+    },
+    {
+      "pitfall": "Load testing from the same machine",
+      "symptom_in_code": "k6 and the system under test share CPU; results understate capacity"
+    },
+    {
+      "pitfall": "Timeouts longer than callers'",
+      "symptom_in_code": "Downstream timeout exceeds upstream timeout"
+    },
+    {
+      "pitfall": "Chaos without a hypothesis",
+      "symptom_in_code": "Faults injected with no expected outcome written down"
+    }
+  ],
+  "questions": [
+    "Why can retries make an outage worse?",
+    "What does a circuit breaker protect, and what does it cost?",
+    "How do you pick timeouts across a call chain?",
+    "What makes a post-incident review useful rather than blaming?"
+  ],
+  "stretch": "Write a post-incident review for the worst failure you find.",
+  "learning_path": {
+    "name": "Architect's track",
+    "previous": "tenant",
+    "next": "iac"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

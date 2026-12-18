@@ -1,0 +1,313 @@
+{
+  "spec_version": "1.2",
+  "id": "otel",
+  "title": "Full observability stack with SLOs",
+  "area": "Platform & ops",
+  "level": "Intermediate",
+  "time": "2 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Instrument the toy shop with traces, metrics and logs, then define SLOs and alert on burn rate, not on CPU.",
+  "why": "Observability is how you understand systems you didn't write, and OpenTelemetry is now the standard way to produce traces, metrics and logs. SLOs turn that data into decisions about reliability.",
+  "technologies": [
+    "OpenTelemetry",
+    "Grafana",
+    "Prometheus",
+    "Loki",
+    "Tempo"
+  ],
+  "learning_goals": [
+    "Distributed tracing and context propagation",
+    "SLIs, SLOs and error budgets",
+    "Alert design that avoids noise"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Traces across the toy-shop services with context propagated through HTTP and messages",
+      "needs_real_run": true,
+      "evidence": "Instrumentation config per service; propagation in message headers; results/traces/DATE-checkout.json export",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "HTTP spans only",
+        "met": "One trace spans every service, including message hops",
+        "exceeded": "Span links for batch consumers"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Metrics and logs correlated with traces in Grafana",
+      "needs_real_run": true,
+      "evidence": "Trace ids in log lines; exemplars or derived fields set in Grafana provisioning files; sample log lines with trace ids in results/traces/",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Separate signals, not linked",
+        "met": "Logs and metrics link to traces",
+        "exceeded": "Profiles linked too"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Two or three SLOs per user journey with error budgets",
+      "needs_real_run": true,
+      "evidence": "docs/slo.md with SLIs, objectives and windows; recording rules",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "SLOs written but not measured",
+        "met": "2–3 SLOs per journey measured with error budgets",
+        "exceeded": "Error-budget policy agreed and written"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Multi-window burn-rate alerts instead of resource alerts",
+      "needs_real_run": true,
+      "evidence": "Alert rules in the repo; results/runs/DATE-burn-alert.md from a load test",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Static threshold alerts",
+        "met": "Multi-window burn-rate alerts that fired during a bad load test and stayed quiet through at least 1 hour of normal traffic",
+        "exceeded": "Alerts routed with runbooks"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Backend",
+      "description": "The all-in-one grafana/otel-lgtm image.",
+      "finished_when": "docker-compose.yml runs the otel-lgtm backend, and results/runs/ shows a test span arriving."
+    },
+    {
+      "id": "M2",
+      "title": "Auto-instrument",
+      "description": "Zero-code instrumentation for each service; see traces appear; put trace ids in log lines so logs and traces link.",
+      "finished_when": "results/traces/ holds a trace from every service, and a sample log line carries its trace id."
+    },
+    {
+      "id": "M3",
+      "title": "Propagate",
+      "description": "Carry trace context through NATS or Kafka message headers.",
+      "finished_when": "results/traces/DATE-checkout.json shows one trace crossing a message hop."
+    },
+    {
+      "id": "M4",
+      "title": "SLOs",
+      "description": "Define SLIs (checkout success, p95 latency) and objectives; build the dashboard.",
+      "finished_when": "docs/slo.md and the recording rules are committed, and the dashboard JSON shows error budgets."
+    },
+    {
+      "id": "M5",
+      "title": "Alert",
+      "description": "Burn-rate alerts; run a load test and watch the budget drain.",
+      "finished_when": "Alert rules are in the repo, and results/runs/DATE-burn-alert.md shows the alert firing under load and staying quiet through 1 hour of normal traffic."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "One trace shows a checkout across every service, including message hops",
+      "needs_real_run": true,
+      "evidence": "results/traces/ checkout trace covering every service"
+    },
+    {
+      "id": "D2",
+      "text": "A burn-rate alert fires during a bad load test and not during normal noise",
+      "needs_real_run": true,
+      "evidence": "results/runs/ burn-rate alert record, and a quiet-period record of at least 1 hour"
+    },
+    {
+      "id": "D3",
+      "text": "You can find the log lines for any slow trace in two clicks",
+      "needs_real_run": true,
+      "evidence": "README walkthrough from a slow trace to its logs, using a trace id from results/traces/"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Run Grafana, Prometheus, Loki and Tempo with an OTLP endpoint in one container (Grafana at http://localhost:3000).",
+      "code": "docker run -d --name lgtm -p 3000:3000 -p 4317:4317 -p 4318:4318 grafana/otel-lgtm"
+    },
+    {
+      "step": 2,
+      "text": "Auto-instrument a Python service. bootstrap -a install calls pip, which uv environments lack, so list the packages and add them with uv instead. The default Python exporter speaks gRPC, so use port 4317.",
+      "code": "uv add opentelemetry-distro opentelemetry-exporter-otlp\nuv run opentelemetry-bootstrap -a requirements > otel-reqs.txt && uv add -r otel-reqs.txt\nOTEL_SERVICE_NAME=orders OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4317 \\\n  uv run opentelemetry-instrument python app.py"
+    },
+    {
+      "step": 3,
+      "text": "Send a few requests and find the trace in Grafana → Explore → Tempo.",
+      "code": null
+    },
+    {
+      "step": 4,
+      "text": "Write SLOs down as text first: 'checkout succeeds for 99.5% of attempts over 28 days'.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "Service Level Objectives (Google SRE book)",
+      "url": "https://sre.google/sre-book/service-level-objectives/",
+      "note": "SLIs, SLOs and error budgets.",
+      "group": "Start here",
+      "covers": [
+        "M4",
+        "SLIs and SLOs"
+      ]
+    },
+    {
+      "title": "Alerting on SLOs (SRE workbook)",
+      "url": "https://sre.google/workbook/alerting-on-slos/",
+      "note": "Multi-window burn-rate alerts.",
+      "group": "Start here",
+      "covers": [
+        "M5",
+        "burn-rate alerts"
+      ]
+    },
+    {
+      "title": "Observability Engineering (Majors, Fong-Jones, Miranda)",
+      "url": "https://www.oreilly.com/library/view/observability-engineering/9781492076438/",
+      "note": "Book: high-cardinality debugging.",
+      "group": "Go deeper",
+      "covers": [
+        "M2",
+        "M4",
+        "observability practice"
+      ]
+    },
+    {
+      "title": "OpenTelemetry demo",
+      "url": "https://github.com/open-telemetry/opentelemetry-demo",
+      "note": "A full instrumented microservice system to study.",
+      "group": "Go deeper",
+      "covers": [
+        "M2",
+        "M3",
+        "reference system"
+      ]
+    },
+    {
+      "title": "Python zero-code instrumentation",
+      "url": "https://opentelemetry.io/docs/zero-code/python/",
+      "note": "Auto-instrumentation and its settings.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "auto-instrumentation"
+      ]
+    },
+    {
+      "title": "Messaging semantic conventions",
+      "url": "https://opentelemetry.io/docs/specs/semconv/messaging/",
+      "note": "Propagating context through NATS or Kafka.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "message propagation"
+      ]
+    },
+    {
+      "title": "Prometheus",
+      "url": "https://prometheus.io/docs/",
+      "note": "Metrics and alert rules for burn rates.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "M5",
+        "metrics",
+        "alert rules"
+      ]
+    },
+    {
+      "title": "Grafana Tempo",
+      "url": "https://grafana.com/docs/tempo/latest/",
+      "note": "Trace storage and TraceQL.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "traces"
+      ]
+    },
+    {
+      "title": "Grafana Loki",
+      "url": "https://grafana.com/docs/loki/latest/",
+      "note": "Logs and LogQL.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "logs"
+      ]
+    },
+    {
+      "title": "OpenTelemetry docs",
+      "url": "https://opentelemetry.io/docs/",
+      "note": "Concepts and per-language guides.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "concepts"
+      ]
+    },
+    {
+      "title": "docker-otel-lgtm",
+      "url": "https://github.com/grafana/docker-otel-lgtm",
+      "note": "The all-in-one image.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "backend"
+      ]
+    },
+    {
+      "title": "Grafana Pyroscope",
+      "url": "https://grafana.com/docs/pyroscope/latest/",
+      "note": "Continuous profiling (stretch).",
+      "group": "Tools and docs",
+      "covers": [
+        "profiling"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Wrong exporter protocol",
+      "symptom_in_code": "OTLP endpoint on port 4318 with the default gRPC exporter; no traces arrive"
+    },
+    {
+      "pitfall": "Broken context at message hops",
+      "symptom_in_code": "Consumers start new traces because headers aren't injected or extracted"
+    },
+    {
+      "pitfall": "High-cardinality metric labels",
+      "symptom_in_code": "User ids or order ids as metric labels"
+    },
+    {
+      "pitfall": "Alerting on causes",
+      "symptom_in_code": "CPU and memory alerts with no SLO-based alerts"
+    }
+  ],
+  "questions": [
+    "How does trace context travel across a message queue?",
+    "What makes a good SLI for a checkout journey?",
+    "Why use multiple windows for burn-rate alerts?",
+    "Why are high-cardinality labels a problem for metrics but fine for traces?"
+  ],
+  "stretch": "Add continuous profiling with Pyroscope.",
+  "learning_path": {
+    "name": "Real-time systems",
+    "previous": "stream",
+    "next": null
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

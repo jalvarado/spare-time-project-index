@@ -1,0 +1,313 @@
+{
+  "spec_version": "1.2",
+  "id": "monolith",
+  "title": "Modular monolith, then extract a service",
+  "area": "Software architecture",
+  "level": "Intermediate",
+  "time": "3 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Build an app as a well-bounded modular monolith, enforce its boundaries in tests, then pull one module out and record the trade-offs.",
+  "why": "Most systems should start as a monolith, but a well-structured one. Building module boundaries and enforcing them in tests, then extracting one service, teaches where boundaries belong and what extraction really costs.",
+  "technologies": [
+    "Spring Modulith / import-linter",
+    "ArchUnit",
+    "C4 / Structurizr",
+    "ADRs"
+  ],
+  "learning_goals": [
+    "Bounded contexts and module boundaries",
+    "Fitness functions that enforce architecture",
+    "Documenting decisions with ADRs and C4"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "An app with 3–5 modules (for example catalog, ordering, billing, notifications) with explicit public interfaces",
+      "needs_real_run": false,
+      "evidence": "Module folders with explicit public interfaces; docs/adr/0001 on module boundaries",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Folders without defined interfaces",
+        "met": "3–5 modules, each with a documented public interface",
+        "exceeded": "Modules communicate through in-process events where appropriate"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Architecture tests that fail the build when a module reaches into another's internals",
+      "needs_real_run": true,
+      "evidence": "import-linter or ArchUnit config; CI job in .github/workflows/; results/runs/ log of a run failing on a planted forbidden import",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Rules exist but don't run in CI",
+        "met": "Architecture tests run in CI and have failed once on purpose",
+        "exceeded": "Layer rules as well as module independence"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "C4 diagrams kept as code, and ADRs for key decisions",
+      "needs_real_run": false,
+      "evidence": "workspace.dsl (or equivalent) in the repo; docs/adr/ with 3+ records",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Diagrams drawn by hand",
+        "met": "C4 diagrams generated from code and at least 3 ADRs",
+        "exceeded": "Diagrams checked or regenerated in CI"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "One module extracted into a service using the strangler fig approach, with before and after measurements",
+      "needs_real_run": true,
+      "evidence": "Extracted service; results/extract/DATE-before-after.csv with latency, error rate and deploy time",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Extraction without measurements",
+        "met": "Before and after measurements committed with the trade-offs explained",
+        "exceeded": "Extraction reversed or adjusted based on the numbers"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Model the domain",
+      "description": "Event-storm on paper; pick bounded contexts; write ADR-0001.",
+      "finished_when": "docs/adr/0001 names the bounded contexts and their public interfaces."
+    },
+    {
+      "id": "M2",
+      "title": "Build modular",
+      "description": "One deployable; modules talk only through public interfaces or in-process events.",
+      "finished_when": "Each module exposes a public interface (api.py or similar), and the app's tests pass."
+    },
+    {
+      "id": "M3",
+      "title": "Enforce",
+      "description": "ArchUnit or Spring Modulith (JVM) or import-linter (Python) in CI.",
+      "finished_when": "The import-linter (or ArchUnit) job in .github/workflows/ runs, and results/runs/ holds a log of it failing on a planted import."
+    },
+    {
+      "id": "M4",
+      "title": "Document",
+      "description": "C4 context and container diagrams in Structurizr DSL, versioned with the code.",
+      "finished_when": "workspace.dsl and the generated diagrams are committed, with the render command in README."
+    },
+    {
+      "id": "M5",
+      "title": "Extract",
+      "description": "Move notifications to a service behind the same interface; measure latency and failure modes.",
+      "finished_when": "The extracted notifications service runs, and results/extract/DATE-before-after.csv is committed."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "A forbidden import fails CI",
+      "needs_real_run": true,
+      "evidence": "results/runs/ log of a failed CI run on a planted forbidden import, linked in PROGRESS.md"
+    },
+    {
+      "id": "D2",
+      "text": "Diagrams are generated from code in the repo",
+      "needs_real_run": false,
+      "evidence": "workspace.dsl and generated images or a How to run command"
+    },
+    {
+      "id": "D3",
+      "text": "You can say, with numbers, what extraction cost and what it bought",
+      "needs_real_run": true,
+      "evidence": "results/extract/ measurements and README analysis"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Pick a stack. For Python, install import-linter; for Java, add Spring Modulith.",
+      "code": "uv add --dev import-linter"
+    },
+    {
+      "step": 2,
+      "text": "Declare independence between modules in .importlinter.",
+      "code": "[importlinter]\nroot_package = shop\n\n[importlinter:contract:modules]\nname = Modules are independent\ntype = independence\nmodules =\n    shop.catalog\n    shop.ordering\n    shop.billing"
+    },
+    {
+      "step": 3,
+      "text": "Run it locally and in CI.",
+      "code": "uv run lint-imports"
+    },
+    {
+      "step": 4,
+      "text": "Draw the architecture as code with Structurizr Lite (write workspace.dsl in the current folder).",
+      "code": "docker run -it --rm -p 8080:8080 -v \"$PWD\":/usr/local/structurizr structurizr/lite"
+    }
+  ],
+  "reading": [
+    {
+      "title": "Bounded context (Martin Fowler)",
+      "url": "https://martinfowler.com/bliki/BoundedContext.html",
+      "note": "How to draw module boundaries.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "boundaries"
+      ]
+    },
+    {
+      "title": "EventStorming",
+      "url": "https://www.eventstorming.com",
+      "note": "The domain-modelling workshop in milestone 1.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "domain discovery"
+      ]
+    },
+    {
+      "title": "MonolithFirst (Martin Fowler)",
+      "url": "https://martinfowler.com/bliki/MonolithFirst.html",
+      "note": "Why to start with a monolith.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M2",
+        "why monolith first"
+      ]
+    },
+    {
+      "title": "Deconstructing the monolith (Shopify Engineering)",
+      "url": "https://shopify.engineering/deconstructing-monolith-designing-software-maximizes-developer-productivity",
+      "note": "A modular monolith at scale.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M3",
+        "modular monolith"
+      ]
+    },
+    {
+      "title": "The C4 model",
+      "url": "https://c4model.com",
+      "note": "Diagrams at four levels of zoom.",
+      "group": "Start here",
+      "covers": [
+        "M4",
+        "diagrams"
+      ]
+    },
+    {
+      "title": "Building Evolutionary Architectures, 2nd ed.",
+      "url": "https://www.oreilly.com/library/view/building-evolutionary-architectures/9781492097532/",
+      "note": "Fitness functions.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "fitness functions"
+      ]
+    },
+    {
+      "title": "Strangler fig application (Martin Fowler)",
+      "url": "https://martinfowler.com/bliki/StranglerFigApplication.html",
+      "note": "Incremental extraction.",
+      "group": "Go deeper",
+      "covers": [
+        "M5",
+        "extraction"
+      ]
+    },
+    {
+      "title": "Architecture decision records",
+      "url": "https://adr.github.io",
+      "note": "Templates and tools.",
+      "group": "Go deeper",
+      "covers": [
+        "M1",
+        "M4",
+        "decision records"
+      ]
+    },
+    {
+      "title": "import-linter",
+      "url": "https://import-linter.readthedocs.io",
+      "note": "Python module contracts.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "Python rules"
+      ]
+    },
+    {
+      "title": "ArchUnit",
+      "url": "https://www.archunit.org",
+      "note": "Java architecture tests.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "Java rules"
+      ]
+    },
+    {
+      "title": "Spring Modulith",
+      "url": "https://spring.io/projects/spring-modulith",
+      "note": "Modules in Spring Boot.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "M3",
+        "Spring modules"
+      ]
+    },
+    {
+      "title": "Structurizr",
+      "url": "https://docs.structurizr.com",
+      "note": "C4 diagrams as code.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "diagrams as code"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Shared models across modules",
+      "symptom_in_code": "One models.py imported by every module"
+    },
+    {
+      "pitfall": "Rules that never fail",
+      "symptom_in_code": "Linter config with ignore_imports covering the real violations"
+    },
+    {
+      "pitfall": "Extracting for its own sake",
+      "symptom_in_code": "Extraction done with no measurement or ADR"
+    },
+    {
+      "pitfall": "Diagrams drifting from code",
+      "symptom_in_code": "PNG diagrams committed with no source DSL"
+    }
+  ],
+  "questions": [
+    "How do you decide where one bounded context ends and another begins?",
+    "What is a fitness function, and what makes a good one?",
+    "What did the extraction cost, and when would it be worth it?",
+    "Why record decisions in ADRs instead of in a wiki page?"
+  ],
+  "stretch": "Measure latency and failure modes before and after extraction.",
+  "learning_path": {
+    "name": "Architect's track",
+    "previous": null,
+    "next": "contracts"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

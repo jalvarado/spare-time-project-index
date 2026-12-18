@@ -1,0 +1,292 @@
+{
+  "spec_version": "1.2",
+  "id": "shop",
+  "title": "Event-driven microservices toy shop",
+  "area": "Software architecture",
+  "level": "Advanced",
+  "time": "4 weekends",
+  "cost": "$0",
+  "cost_band": "free",
+  "summary": "Orders, payments, inventory and shipping as separate services that talk through events, with a saga for checkout.",
+  "why": "Distributed systems are where architecture decisions bite. A small shop with four services and real events makes eventual consistency, idempotency and sagas concrete instead of theoretical.",
+  "technologies": [
+    "NATS / Kafka",
+    "Postgres per service",
+    "Transactional outbox",
+    "Go / Kotlin / TypeScript",
+    "Docker Compose"
+  ],
+  "learning_goals": [
+    "Eventual consistency and idempotent consumers",
+    "Sagas: choreography vs orchestration",
+    "Versioning event schemas"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "Four services (orders, payments, inventory, shipping), each with its own Postgres database",
+      "needs_real_run": false,
+      "evidence": "services/ folder per service; docker-compose.yml with one database per service; tests per service",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Shared database",
+        "met": "Four services, each owning its own database",
+        "exceeded": "Each service deployable and versioned independently"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "Communication through events on NATS JetStream or Kafka, published with the transactional outbox",
+      "needs_real_run": false,
+      "evidence": "Outbox table and relay per service; tests/ proving publish happens only after commit",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Events published directly after the database write",
+        "met": "Every event goes through the outbox, tested by a crash between commit and publish",
+        "exceeded": "Relay with ordering per aggregate and metrics"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "A checkout saga with compensations when payment or stock fails",
+      "needs_real_run": false,
+      "evidence": "Saga code; tests for payment failure and stock failure; docs/adr comparing choreography and orchestration",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Happy path only",
+        "met": "Both failure paths compensate correctly, tested",
+        "exceeded": "Both saga styles built and compared"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "Idempotent consumers that survive redelivery, and versioned event schemas",
+      "needs_real_run": false,
+      "evidence": "processed_messages table; redelivery test; event schema versions in schemas/",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Idempotency in some consumers",
+        "met": "Every consumer idempotent and a v2 event consumed by an old consumer",
+        "exceeded": "Schema compatibility checked in CI"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Two services",
+      "description": "Orders and payments with one event each way; get delivery and acknowledgement right.",
+      "finished_when": "tests/ show orders and payments exchanging one event each way, with acknowledgements."
+    },
+    {
+      "id": "M2",
+      "title": "Outbox",
+      "description": "Write events to an outbox table in the same transaction as the state change; a relay publishes them.",
+      "finished_when": "tests/test_outbox.py crashes the service between commit and publish, and the event is still published exactly once."
+    },
+    {
+      "id": "M3",
+      "title": "Saga",
+      "description": "Add inventory and shipping; implement checkout as a saga (choreography or orchestration) with compensations. Building the other style too and comparing them is the Exceeded level.",
+      "finished_when": "tests/ cover payment failure and stock failure, each compensating correctly."
+    },
+    {
+      "id": "M4",
+      "title": "Failure",
+      "description": "Kill services mid-saga; replay events; prove consumers are idempotent.",
+      "finished_when": "results/runs/DATE-kill-drill.md records each service killed mid-saga, with final balances and stock checked."
+    },
+    {
+      "id": "M5",
+      "title": "Evolve",
+      "description": "Change an event's schema without breaking old consumers; document the events with AsyncAPI.",
+      "finished_when": "schemas/ holds v1 and v2 of an event and an AsyncAPI document, and tests/test_schema_compat.py has an old consumer reading v2."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "Killing any service mid-checkout never leaves money taken without stock reserved",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-kill-drill.md: each service killed mid-checkout, final balances and stock checked"
+    },
+    {
+      "id": "D2",
+      "text": "Redelivering every event twice changes nothing",
+      "needs_real_run": false,
+      "evidence": "tests/test_redelivery.py replaying every event twice"
+    },
+    {
+      "id": "D3",
+      "text": "An old consumer keeps working after an event schema change",
+      "needs_real_run": false,
+      "evidence": "tests/test_schema_compat.py with an old consumer reading the new event version"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Run NATS with JetStream enabled.",
+      "code": "docker run -d --name nats -p 4222:4222 -p 8222:8222 nats:latest -js -m 8222"
+    },
+    {
+      "step": 2,
+      "text": "Start with one repo, a folder per service, and a compose file with a Postgres per service. Use whichever language you want to practise.",
+      "code": null
+    },
+    {
+      "step": 3,
+      "text": "Make every consumer idempotent from day one with a processed-messages table.",
+      "code": "CREATE TABLE processed_messages (\n  message_id uuid PRIMARY KEY,\n  processed_at timestamptz NOT NULL DEFAULT now()\n);\n-- In the same transaction as the business change:\nINSERT INTO processed_messages (message_id) VALUES ($1)\nON CONFLICT DO NOTHING;  -- 0 rows inserted means already handled: skip"
+    },
+    {
+      "step": 4,
+      "text": "Write an ADR for choreography vs orchestration before building the saga.",
+      "code": null
+    }
+  ],
+  "reading": [
+    {
+      "title": "Idempotent consumer pattern",
+      "url": "https://microservices.io/patterns/communication-style/idempotent-consumer.html",
+      "note": "Handling redelivery safely.",
+      "group": "Start here",
+      "covers": [
+        "M4",
+        "idempotency"
+      ]
+    },
+    {
+      "title": "Saga pattern (microservices.io)",
+      "url": "https://microservices.io/patterns/data/saga.html",
+      "note": "Choreography vs orchestration.",
+      "group": "Start here",
+      "covers": [
+        "M3",
+        "sagas"
+      ]
+    },
+    {
+      "title": "Transactional outbox (microservices.io)",
+      "url": "https://microservices.io/patterns/data/transactional-outbox.html",
+      "note": "Reliable event publishing.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "outbox"
+      ]
+    },
+    {
+      "title": "Building Microservices, 2nd ed. (Sam Newman)",
+      "url": "https://samnewman.io/books/building_microservices_2nd_edition/",
+      "note": "Book: boundaries, communication, sagas.",
+      "group": "Go deeper",
+      "covers": [
+        "M1",
+        "M3",
+        "service boundaries"
+      ]
+    },
+    {
+      "title": "Enterprise Integration Patterns",
+      "url": "https://www.enterpriseintegrationpatterns.com",
+      "note": "The messaging pattern catalogue.",
+      "group": "Go deeper",
+      "covers": [
+        "M1",
+        "messaging patterns"
+      ]
+    },
+    {
+      "title": "Sagas (Garcia-Molina and Salem, 1987)",
+      "url": "https://www.cs.cornell.edu/andru/cs711/2002fa/reading/sagas.pdf",
+      "note": "The original paper.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "compensation"
+      ]
+    },
+    {
+      "title": "Docker Compose",
+      "url": "https://docs.docker.com/compose/",
+      "note": "Running the services together.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "local stack"
+      ]
+    },
+    {
+      "title": "NATS JetStream",
+      "url": "https://docs.nats.io/nats-concepts/jetstream",
+      "note": "Streams, consumers, acknowledgements.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M4",
+        "delivery and acks"
+      ]
+    },
+    {
+      "title": "CloudEvents",
+      "url": "https://cloudevents.io",
+      "note": "Standard event envelope.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "event envelope"
+      ]
+    },
+    {
+      "title": "AsyncAPI",
+      "url": "https://www.asyncapi.com/docs",
+      "note": "Documenting event-driven APIs.",
+      "group": "Tools and docs",
+      "covers": [
+        "M5",
+        "event documentation"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Dual writes",
+      "symptom_in_code": "Database commit followed by a direct publish call with no outbox"
+    },
+    {
+      "pitfall": "Non-idempotent consumers",
+      "symptom_in_code": "Handlers that increment or charge without checking a message id"
+    },
+    {
+      "pitfall": "Distributed monolith",
+      "symptom_in_code": "Services calling each other synchronously in a chain for checkout"
+    },
+    {
+      "pitfall": "Breaking event changes",
+      "symptom_in_code": "Renamed or removed event fields with no version bump"
+    }
+  ],
+  "questions": [
+    "What failure does the outbox pattern prevent?",
+    "When would you choose orchestration over choreography for a saga?",
+    "Why is exactly-once delivery usually replaced by idempotent processing?",
+    "How do you change an event schema without breaking consumers?"
+  ],
+  "stretch": "Break it on purpose with the chaos project and fix what fails.",
+  "learning_path": {
+    "name": "Real-time systems",
+    "previous": null,
+    "next": "cdc"
+  },
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}
