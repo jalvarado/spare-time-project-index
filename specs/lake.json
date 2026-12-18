@@ -124,26 +124,32 @@
       "evidence": "README section explaining manifests, with a listing of the table's real metadata files"
     }
   ],
+  "repo_setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js lake ../lake-project\ncd ../lake-project && git init"
+  },
   "getting_started": [
     {
       "step": 1,
       "text": "Download a month of trips (about 50 MB).",
-      "code": "mkdir -p raw && curl -L -o raw/yellow_2024-01.parquet \\\n  https://d37ci6vzurbjkk.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet"
+      "code": "mkdir -p data/raw && curl -L -o data/raw/yellow_2024-01.parquet \\\n  https://d37ci6vzurbjkk.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet"
     },
     {
       "step": 2,
       "text": "Install PyIceberg with the SQLite catalog, plus DuckDB.",
-      "code": "uv init lakehouse && cd lakehouse\nuv add \"pyiceberg[sql-sqlite,pyarrow]\" duckdb"
+      "code": "uv init\nuv add \"pyiceberg[sql-sqlite,pyarrow]\" duckdb"
     },
     {
       "step": 3,
       "text": "Create a catalog and an Iceberg table, and append the file.",
-      "code": "import os, pyarrow.parquet as pq\nos.environ[\"PYICEBERG_DOWNCAST_NS_TIMESTAMP_TO_US_ON_WRITE\"] = \"true\"  # Iceberg v2 stores microseconds\nfrom pyiceberg.catalog.sql import SqlCatalog\n\nos.makedirs(\"warehouse\", exist_ok=True)\ncat = SqlCatalog(\"local\", uri=\"sqlite:///warehouse/catalog.db\",\n                 warehouse=f\"file://{os.path.abspath('warehouse')}\")\ncat.create_namespace_if_not_exists(\"nyc\")\ndf = pq.read_table(\"raw/yellow_2024-01.parquet\")\ntbl = cat.create_table_if_not_exists(\"nyc.trips\", schema=df.schema)\ntbl.append(df)\nprint(tbl.inspect.snapshots())"
+      "code": "import os, pyarrow.parquet as pq\nos.environ[\"PYICEBERG_DOWNCAST_NS_TIMESTAMP_TO_US_ON_WRITE\"] = \"true\"  # Iceberg v2 stores microseconds\nfrom pyiceberg.catalog.sql import SqlCatalog\n\nos.makedirs(\"warehouse\", exist_ok=True)\ncat = SqlCatalog(\"local\", uri=\"sqlite:///warehouse/catalog.db\",\n                 warehouse=f\"file://{os.path.abspath('warehouse')}\")\ncat.create_namespace_if_not_exists(\"nyc\")\ndf = pq.read_table(\"data/raw/yellow_2024-01.parquet\")\ntbl = cat.create_table_if_not_exists(\"nyc.trips\", schema=df.schema)\ntbl.append(df)\nprint(tbl.inspect.snapshots())"
     },
     {
       "step": 4,
       "text": "Try DuckLake for comparison, straight from the DuckDB CLI.",
-      "code": "INSTALL ducklake;\nATTACH 'ducklake:meta.ducklake' AS lake (DATA_PATH 'lake_data/');\nCREATE TABLE lake.trips AS SELECT * FROM 'raw/*.parquet';\nSELECT * FROM lake.snapshots();"
+      "code": "INSTALL ducklake;\nATTACH 'ducklake:meta.ducklake' AS lake (DATA_PATH 'lake_data/');\nCREATE TABLE lake.trips AS SELECT * FROM 'data/raw/*.parquet';\nSELECT * FROM lake.snapshots();"
     }
   ],
   "reading": [
@@ -288,7 +294,7 @@
     },
     {
       "pitfall": "Data committed to Git",
-      "symptom_in_code": "raw/*.parquet tracked instead of ignored with a download script"
+      "symptom_in_code": "data/raw/*.parquet tracked instead of ignored with a download script"
     }
   ],
   "questions": [

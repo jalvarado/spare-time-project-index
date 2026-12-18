@@ -122,7 +122,7 @@ temporal: {
   ["Install the Temporal CLI (brew install temporal, or the script below, which puts it in ~/.temporalio/bin) and run the dev server. The web UI is at http://localhost:8233.", `curl -sSf https://temporal.download/cli.sh | sh
 export PATH="$HOME/.temporalio/bin:$PATH"
 temporal server start-dev`],
-  ["Install the Python SDK (or Go, Java, TypeScript, .NET).", `uv init fulfilment && cd fulfilment
+  ["Install the Python SDK (or Go, Java, TypeScript, .NET).", `uv init
 uv add temporalio`],
   ["Start from the official samples.", `git clone https://github.com/temporalio/samples-python.git`],
   ["Write the workflow as ordinary code and keep all I/O in activities (reserve_stock and friends are @activity.defn functions you write).", `from datetime import timedelta

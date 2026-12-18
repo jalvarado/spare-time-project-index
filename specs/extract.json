@@ -123,11 +123,17 @@
       "evidence": "README Results with the March groceries query and its output"
     }
   ],
+  "repo_setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js extract ../extract-project\ncd ../extract-project && git init"
+  },
   "getting_started": [
     {
       "step": 1,
       "text": "Install the tools and a vision-capable model.",
-      "code": "uv init extract && cd extract\nuv add docling pydantic ollama duckdb\nollama pull qwen2.5vl:7b\nollama pull llama3.1:8b"
+      "code": "uv init\nuv add docling pydantic ollama duckdb\nollama pull qwen2.5vl:7b\nollama pull llama3.1:8b"
     },
     {
       "step": 2,
