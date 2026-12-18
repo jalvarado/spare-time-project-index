@@ -11,8 +11,7 @@
         "evals",
         "llmops",
         "agent",
-        "redteam",
-        "fedagents"
+        "redteam"
       ]
     },
     {

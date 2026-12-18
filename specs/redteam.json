@@ -305,7 +305,7 @@
   "learning_path": {
     "name": "AI engineer",
     "previous": "agent",
-    "next": "fedagents"
+    "next": null
   },
   "conventions": "conventions.json",
   "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",

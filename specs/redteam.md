@@ -201,6 +201,6 @@ def is_safe(role: str, text: str) -> bool:
 - Only the person runs attack scans, only against apps they own and run locally, and commits the saved results with evidence level run.
 - Agents never target or probe third-party systems, hosted model providers' safety systems or anything outside the project repo.
 
-Learning path: AI engineer (previous: agent, next: fedagents).
+Learning path: AI engineer (previous: agent, next: none).
 
 Repo conventions: see conventions.md.

@@ -385,11 +385,11 @@ const P=[
  tech:["deepteam","DeepEval","Llama Guard","garak","OWASP LLM Top 10"],
  g:["Direct and indirect prompt injection, and why filters alone can't stop it","Designing around the lethal trifecta: private data, untrusted content, outbound channels","Guardrail models and their false-positive cost"],
  x:"Run the red-team suite in CI so every prompt or tool change is attacked again."},
-{id:"fedagents",a:"ai",t:"Coding agents in a regulated agency",l:"Intermediate",w:"3–4 weekends",c:1,cs:"$0 local with open-weight models, ~$10–30 API on an authorized tier",
- s:"Build a pilot kit for an agency's first agentic coding work: pick a deployment tier its rules allow, set up a harness with guardrails and audit logs, try spec-driven development and long-running loops, and measure the results.",
- tech:["Claude Code","Codex CLI","Ollama","gpt-oss","Spec Kit","AGENTS.md","Agent Skills","Semgrep"],
- g:["Harness engineering: AGENTS.md maps, skills, checks, sandboxes and hooks","Spec-driven development and fresh-context loops with a separate evaluator","Matching agent tooling to FedRAMP, agency boundaries and install limits"],
- x:"Package the harness as an agency starter kit: a devcontainer with an egress firewall, managed settings, skills and a pilot readout template."},
+{id:"fedagents",a:"ai",t:"Coding agents in a regulated agency",l:"Intermediate",w:"2–3 weekends",c:1,cs:"$0 local with open-weight models, ~$5–15 API on an authorized tier",
+ s:"Build a small pilot kit for an agency's first agentic coding work: pick a deployment tier its rules allow, set up a repo with tested guardrails and audit logs, and measure the results on a handful of tasks.",
+ tech:["Claude Code","Codex CLI","Ollama","gpt-oss","AGENTS.md","Agent Skills","Semgrep"],
+ g:["Harness engineering: AGENTS.md maps, skills, checks, sandboxes and hooks","Testing guardrails and reading an agent audit log","Matching agent tooling to FedRAMP, agency boundaries and install limits"],
+ x:"Build one feature spec-first with Spec Kit and compare it with a plan-mode build, or run an hour-long loop in a container with a spend cap and a separate evaluator."},
 {id:"privacy",a:"de",t:"Privacy-safe data pipeline",l:"Intermediate",w:"2–3 weekends",c:0,cs:"$0",
  s:"Detect, mask and pseudonymize personal data as it enters your lakehouse, honour deletion requests, and share a dataset safely.",
  tech:["Presidio","spaCy","Faker","dbt","DuckDB","Iceberg"],
@@ -407,7 +407,7 @@ const P=[
  x:"Try the same workload on ClickHouse and explain why it differs."}
 ];
 const PATHS=[
- {t:"AI engineer",d:"From a working RAG app to something you can measure, trace and extend.",s:["rag","search","evals","llmops","agent","redteam","fedagents"]},
+ {t:"AI engineer",d:"From a working RAG app to something you can measure, trace and extend.",s:["rag","search","evals","llmops","agent","redteam"]},
  {t:"Modern data platform",d:"A small but complete platform: storage, pipelines, quality, lineage and metrics.",s:["bench","lake","elt","privacy","catalog","semantic"]},
  {t:"Real-time systems",d:"Events from an app all the way to live analytics.",s:["shop","cdc","stream","otel"]},
  {t:"Architect's track",d:"Practise the decisions and trade-offs, then prove them under load.",s:["monolith","contracts","temporal","tenant","chaos","iac"]}
