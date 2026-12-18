@@ -1,4 +1,4 @@
-// Project guides: gap projects (LLM security, privacy, contract testing)
+// Project guides: gap projects (LLM security, privacy, contract testing, coding agents in regulated settings)
 window.G = window.G || {};
 Object.assign(window.G, {
 
@@ -228,5 +228,76 @@ uv run python -c "from pact import Verifier; Verifier('orders-api').add_transpor
  },
  done: ["A breaking provider change fails CI before merge", "Schemathesis runs clean against the provider", "Deploys are gated by can-i-deploy"]
 }
+,
 
+fedagents: {
+ why: "Agencies want to try agentic coding but can only use tools their authorizing official has approved, and their code and data can't leave the authorization boundary. The practices that work best right now (a short AGENTS.md that maps a docs/ folder, specs before code, fresh-context loops with state kept in files, separate evaluators, sandboxes and audit logs) suit those limits well: they make agents predictable, reviewable and contained. This project builds a reusable pilot kit on a synthetic codebase that you can adapt to whichever deployment tier an agency allows: an authorized hosted tool, models in the agency's own GovCloud or Azure Government tenant, or local open-weight models with nothing leaving the machine.",
+ goals: [
+  "A tool-and-tier decision for a fictional agency: its constraints, the tools allowed in each deployment tier, and every authorization claim with its source and the date you checked it",
+  "One harness-agnostic repo setup (AGENTS.md map, docs/, skills, deterministic checks, permissions, sandbox and audit hooks) that works with a hosted agent and a local open-weight agent",
+  "A feature built spec-first (spec, plan, tasks, implementation) with requirements traced to tests, compared against a plan-mode-only build",
+  "A long-running loop harness: initializer, feature list, progress file, fresh context per iteration, a budget, a sandbox with egress limited to the model endpoint, and a separate evaluator",
+  "A measured pilot: a task suite run on two deployment tiers, agent-written code scanned and reviewed, and a governance pack and readout written for an agency audience"
+ ],
+ phases: [
+  ["Constraints first", "Write up a fictional agency: data categorization (no CUI or PII in the pilot), the tools on its approved list, egress rules, install rights and who signs off. Sort the options into three tiers: authorized hosted tool, model endpoint in the agency's own cloud tenant, local open-weight model. For each tool, record what exactly is authorized (offering, impact level, which models), with the link and date you checked."],
+  ["Harness baseline", "Build a small synthetic service with tests. Add a short AGENTS.md that points into docs/, one or two Agent Skills for repeatable tasks, a single `make check`, and guardrails as config: deny rules for secrets and network tools, sandboxing, and a hook that writes every tool call to an audit log. Run the same task with a hosted agent and a local one."],
+  ["Spec-driven feature", "Build one feature with Spec Kit (constitution, specify, plan, tasks, implement) and keep a table tracing each requirement to its tests. Build a second, similar feature with plan mode only, and compare effort, review findings and how much of the spec stayed true."],
+  ["Long-running loop", "An initializer run writes a feature list (all failing) and a progress file. A loop then starts a fresh agent session per iteration that picks one feature, implements it, runs checks and updates progress, inside a container whose only egress is the model endpoint. A separate evaluator run, not the coder, marks features as passing. Cap iterations, turns and spend."],
+  ["Pilot and readout", "Write 10+ small tasks with hidden tests. Run them on two tiers (for example a hosted frontier model and a local open-weight model) with the same harness. Measure pass rate, review findings, time and tokens; scan agent-written code with Semgrep and gitleaks. Finish with a one-page readout and a governance pack: data-flow diagram, policy-as-code, audit-log sample and an SSDF mapping."]
+ ],
+ start: [
+  ["Work only on a synthetic repo you own: never agency code, data or credentials at home. Authorization status changes often, so treat every statement here as a lead to check on the FedRAMP Marketplace and the vendor's government pages, and record the date you checked. This guide reflects what was public in December 2026.", null],
+  ["Set up the local tier first, since it works with no external service. Codex CLI talks to Ollama with --oss. Raise the context window: the default is too small for agent work, and the agent will quietly lose its plan.", "ollama pull gpt-oss:20b\nOLLAMA_CONTEXT_LENGTH=32768 ollama serve   # in its own terminal\nnpm install -g @openai/codex\ncodex --oss -m gpt-oss:20b"],
+  ["Keep Codex inside the workspace with no network: put this in ~/.codex/config.toml.", "sandbox_mode = \"workspace-write\"\napproval_policy = \"on-request\"\n\n[sandbox_workspace_write]\nnetwork_access = false"],
+  ["Write AGENTS.md as a map, not a manual: about 100 lines that point to docs/ for detail. Claude Code reads CLAUDE.md, which can import AGENTS.md so both agents share one file.", "# AGENTS.md\n## What this is\nPermits API (synthetic data only). Architecture: docs/architecture.md\n\n## Commands\n- make check   # lint, types, tests: run before saying you're done\n- make run\n\n## Rules\n- Never read .env, secrets/ or data/raw/\n- No new dependencies without an entry in docs/stack.md\n- Specs live in specs/; update the spec when behaviour changes\n\n## Where to look\n- docs/conventions.md, docs/testing.md, docs/security.md\n\n# CLAUDE.md contains one line:\n@AGENTS.md"],
+  ["Put guardrails in config, not in prompts. A project .claude/settings.json for Claude Code: deny secrets and network tools, turn on sandboxing, and log every tool call. In a real agency these rules go in managed settings, which users can add to but not loosen. Check the permission-rule syntax against the current docs for your version.", "{\n  \"permissions\": {\n    \"allow\": [\"Bash(make check)\", \"Bash(make run)\"],\n    \"deny\": [\"Read(./.env)\", \"Read(./.env.*)\", \"Read(./secrets/**)\", \"Read(./data/raw/**)\",\n             \"Bash(curl:*)\", \"Bash(wget:*)\", \"WebFetch\"]\n  },\n  \"sandbox\": { \"enabled\": true },\n  \"hooks\": {\n    \"PostToolUse\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 .claude/hooks/audit.py\" } ] }\n    ]\n  }\n}"],
+  ["The audit hook receives each tool call as JSON on stdin. Append it, with a UTC timestamp, to a log you can show an assessor.", "# .claude/hooks/audit.py\nimport json, sys, datetime, pathlib\n\nevent = json.load(sys.stdin)\nrecord = {\n    \"ts\": datetime.datetime.now(datetime.timezone.utc).isoformat(),\n    \"session\": event.get(\"session_id\"),\n    \"tool\": event.get(\"tool_name\"),\n    \"input\": event.get(\"tool_input\"),\n}\nlog = pathlib.Path(\"logs/agent-audit.jsonl\")\nlog.parent.mkdir(exist_ok=True)\nwith log.open(\"a\") as f:\n    f.write(json.dumps(record) + \"\\n\")"],
+  ["Start the spec-driven feature with Spec Kit, then run its commands inside your agent in order.", "uvx --from git+https://github.com/github/spec-kit.git specify init permits-feature\n# then, in the agent:\n# /speckit.constitution  /speckit.specify  /speckit.plan  /speckit.tasks  /speckit.implement"],
+  ["The loop: state lives in files and Git, each iteration starts fresh, and there's always a stop condition. Run it only inside a container whose egress is limited to the model endpoint (Anthropic's reference devcontainer has a firewall script to start from).", "#!/usr/bin/env bash\n# loop.sh: one feature per iteration, fresh context each time\nset -euo pipefail\nMAX_ITER=\"${MAX_ITER:-10}\"\nmkdir -p logs\nfor i in $(seq 1 \"$MAX_ITER\"); do\n  if jq -e 'all(.[]; .passes)' feature_list.json > /dev/null; then\n    echo \"all features pass\"; break\n  fi\n  echo \"== iteration $i $(date -u +%FT%TZ)\" | tee -a logs/loop.log\n  claude -p \"$(cat PROMPT.md)\" --max-turns 40 \\\n    --output-format stream-json --verbose > \"logs/iter-$i.jsonl\" || true\n  make check >> logs/loop.log 2>&1 || echo \"checks failing after iteration $i\" | tee -a logs/loop.log\ndone"],
+  ["Have a separate evaluator, not the coding session, decide when a feature passes: a fresh session with read-only permissions that runs the checks and reviews the diff against the spec, then updates feature_list.json. Then scan everything the agents wrote. In an offline tier, use rule files you've downloaded in advance, since Semgrep's registry configs need network.", "semgrep scan --config p/python --config p/secrets --error\ngitleaks detect --source . --no-banner"]
+ ],
+ read: {
+  start: [
+   ["Effective harnesses for long-running agents (Anthropic)", "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents", "Initializer, feature list, progress file and one feature per session."],
+   ["Harness engineering: Codex in an agent-first world (OpenAI)", "https://openai.com/index/harness-engineering/", "AGENTS.md as a short map, docs/ as the system of record, observability for agents."],
+   ["Effective context engineering for AI agents (Anthropic)", "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", "Why context is a budget, and how to spend it."],
+   ["Claude Code best practices", "https://code.claude.com/docs/en/best-practices", "Explore, plan, code, commit; keeping context small."],
+   ["Careful adoption of agentic AI services (CISA, NSA and partners)", "https://www.cyber.gov.au/business-government/secure-design/artificial-intelligence/careful-adoption-of-agentic-ai-services", "Joint 2026 guidance: least privilege, no broad access to sensitive data."]
+  ],
+  deep: [
+   ["Harness design for long-running application development (Anthropic)", "https://www.anthropic.com/engineering/harness-design-long-running-apps", "Planner, generator and a separate evaluator."],
+   ["Understanding spec-driven development: Kiro, spec-kit and Tessl (Martin Fowler's site)", "https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html", "What SDD tools actually do, and their costs."],
+   ["Ralph loop (Thoughtworks Technology Radar)", "https://www.thoughtworks.com/radar/techniques/ralph-loop", "Fresh-context loops: why they work and what they cost."],
+   ["GitHub Spec Kit (Thoughtworks Technology Radar)", "https://www.thoughtworks.com/radar/languages-and-frameworks/github-spec-kit", "Field reports on instruction bloat and verbose specs."],
+   ["OMB M-25-21: Accelerating federal use of AI", "https://www.whitehouse.gov/wp-content/uploads/2025/02/M-25-21-Accelerating-Federal-Use-of-AI-through-Innovation-Governance-and-Public-Trust.pdf", "Agency AI governance, generative AI policies and code sharing."],
+   ["White House release on M-25-21 and M-25-22", "https://www.whitehouse.gov/articles/2025/04/white-house-releases-new-policies-on-federal-agency-ai-use-and-procurement/", "Summary of the use and acquisition memos."],
+   ["NIST SP 800-218A: SSDF profile for generative AI", "https://csrc.nist.gov/pubs/sp/800/218/a/final", "Secure development practices to map the pilot against."],
+   ["CAISI request for information on securing AI agent systems (NIST)", "https://www.nist.gov/news-events/news/2026/01/caisi-issues-request-information-about-securing-ai-agent-systems", "Agent hijacking and deployment-time controls."],
+   ["AI data security best practices (CISA, NSA, FBI)", "https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-142a", "Protecting the data agents read and produce."],
+   ["FedRAMP and AI", "https://www.fedramp.gov/ai/", "How FedRAMP is prioritizing AI services."]
+  ],
+  docs: [
+   ["Claude for Government", "https://claude.com/solutions/government", "Which Claude offerings are FedRAMP authorized, and which aren't."],
+   ["Claude Code on Amazon Bedrock", "https://code.claude.com/docs/en/amazon-bedrock", "Running Claude Code against Bedrock, including GovCloud regions."],
+   ["Amazon Bedrock in AWS GovCloud (US)", "https://docs.aws.amazon.com/govcloud-us/latest/UserGuide/govcloud-bedrock.html", "What Bedrock offers in GovCloud."],
+   ["GitHub Copilot FedRAMP models", "https://docs.github.com/en/copilot/concepts/models/fedramp-models", "Restricting Copilot to FedRAMP Moderate models, and what that needs."],
+   ["Claude Code managed settings", "https://code.claude.com/docs/en/managed-settings", "Policy users can't loosen."],
+   ["Claude Code sandboxing", "https://code.claude.com/docs/en/sandboxing", "What the sandbox enforces, and its limits."],
+   ["Claude Code hooks", "https://code.claude.com/docs/en/hooks", "Running your own code on every tool call."],
+   ["Codex sandboxing", "https://developers.openai.com/codex/concepts/sandboxing", "Read-only and workspace-write modes, network off by default."],
+   ["Codex approvals and security", "https://developers.openai.com/codex/agent-approvals-security", "Approval policies and when to use each."],
+   ["Codex CLI", "https://github.com/openai/codex", "Open-source agent that also runs local models via Ollama."],
+   ["OpenCode", "https://github.com/sst/opencode", "Alternative open-source agent for local models."],
+   ["AGENTS.md", "https://github.com/agentsmd/agents.md", "The shared format for agent instructions."],
+   ["Agent Skills (Agentic AI Foundation)", "https://aaif.io/projects/agent-skills", "Reusable instructions loaded only when needed."],
+   ["GitHub Spec Kit", "https://github.com/github/spec-kit", "Spec, plan, tasks, implement."],
+   ["Claude Code devcontainer", "https://github.com/anthropics/claude-code", "Reference devcontainer with an egress firewall in .devcontainer/."],
+   ["AgentDojo-Inspect (NIST CAISI)", "https://github.com/usnistgov/agentdojo-inspect", "NIST's agent hijacking evaluations."],
+   ["Semgrep", "https://github.com/semgrep/semgrep", "Static analysis for agent-written code."],
+   ["gitleaks", "https://github.com/gitleaks/gitleaks", "Secret scanning."]
+  ]
+ },
+ done: ["You can hand an agency a one-page tool-and-tier recommendation where every authorization claim has a source and a date", "The same repo runs a task with a hosted agent and a local open-weight agent, with the same guardrails enforced from config", "A loop ran unattended for an hour in a sandbox, finished or stopped at its budget, and every action is in the audit log", "You can show with numbers where agents helped on your task suite, where they didn't, and what the review caught"]
+}
 });

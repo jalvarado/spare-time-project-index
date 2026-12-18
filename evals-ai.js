@@ -327,6 +327,80 @@ redteam: {
   "How would you tell a genuinely lower attack success rate from a weaker judge?",
   "What does delimiting untrusted content achieve, and where does it fall short?"
  ]
+},
+
+fedagents: {
+ g: [
+  ["docs/agency-profile.md (the fictional agency's constraints); docs/tool-matrix.md with one row per tool: tier, exact offering and models covered, authorization and impact level, source link, date checked; docs/adr/0001-tool-and-tier.md", "Tools listed without sources or dates, or no tiers", "Three tiers, every authorization claim linked and dated, and a recommended tier with its reasons", "A second agency profile with stricter rules (no installs, no external AI) and how the recommendation changes"],
+  ["AGENTS.md (about 100 lines or fewer) and docs/; .agents/skills/ or .claude/skills/ with at least one skill; Makefile check target; .claude/settings.json and Codex config with deny rules, sandbox and audit hook; logs/agent-audit.jsonl sample in results/runs/; results/runs/DATE-two-agents.md", "Instructions in one long file, or guardrails only in prompts", "Short AGENTS.md map, one make check, guardrails in config, and the same task completed by a hosted and a local agent with audit entries for both", "Guardrails also packaged as managed settings and tested: a forbidden read or network call is blocked, shown in the log"],
+  ["specs/ from Spec Kit (constitution, spec, plan, tasks); docs/traceability.md mapping each requirement to tests; results/sdd/DATE-compare.md comparing it with the plan-mode-only feature", "Spec generated but implementation drifted from it, or no comparison", "Every requirement traced to a passing test, and the comparison covers effort, review findings and spec drift", "Spec updated through a later change, with the trace kept current, and a recommendation on when SDD is worth it"],
+  ["loop.sh, PROMPT.md, feature_list.json, progress.md; container config with egress limited to the model endpoint; evaluator prompt with read-only permissions; results/runs/DATE-loop.md with iteration logs, spend and stop reason", "Loop runs on the host, or the coding session marks its own features as passing", "Loop runs in the sandbox with an iteration and spend cap, a separate evaluator updates feature_list.json, and one hour-long run is logged", "Loop resumes cleanly after a kill, and a planted prompt-injection file in the repo is caught or contained, shown in the log"],
+  ["tasks/ with 10+ tasks and hidden tests; scripts/run_pilot.py; results/pilot/DATE-tiers.csv (task, tier, pass, minutes, tokens, review findings); Semgrep and gitleaks output; docs/pilot-readout.md; docs/governance/ (data-flow diagram, policy-as-code, audit sample, SSDF 800-218A mapping)", "One tier only, or pass rates without review findings", "10+ tasks on two tiers with pass rate, time, tokens and review findings, scans clean or findings fixed, and a one-page readout", "Three tiers, with repeated runs per task and a cost-per-accepted-change estimate"]
+ ],
+ d: [
+  "docs/tool-matrix.md and docs/adr/0001-tool-and-tier.md, with every authorization claim linked and dated",
+  "results/runs/DATE-two-agents.md showing the same task done by a hosted and a local agent, with the shared config and audit entries for both",
+  "results/runs/DATE-loop.md with the loop's start and stop times (60+ minutes), stop reason, spend, and the matching logs/agent-audit.jsonl excerpt",
+  "results/pilot/DATE-tiers.csv and docs/pilot-readout.md stating where agents helped, where they didn't, and what review and scans caught"
+ ],
+ m: [
+  "docs/agency-profile.md, docs/tool-matrix.md (linked and dated) and docs/adr/0001-tool-and-tier.md are committed.",
+  "AGENTS.md, a skill, make check and the guardrail config are committed, and results/runs/DATE-two-agents.md shows one task done by both agents with audit entries.",
+  "specs/ and docs/traceability.md are committed, and results/sdd/DATE-compare.md compares the spec-first and plan-mode features.",
+  "loop.sh and the container config are committed, and results/runs/DATE-loop.md records a capped run with the evaluator's decisions.",
+  "results/pilot/DATE-tiers.csv, the scan output, docs/pilot-readout.md and docs/governance/ are committed."
+ ],
+ r: ["G2", "G3", "G4", "G5", "D2", "D3", "D4"],
+ t: {
+  "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents": ["M4", "harness design", "feature lists", "progress files"],
+  "https://openai.com/index/harness-engineering/": ["M2", "AGENTS.md", "docs as system of record", "agent observability"],
+  "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents": ["M2", "M4", "context engineering"],
+  "https://code.claude.com/docs/en/best-practices": ["M2", "M3", "plan mode", "workflow"],
+  "https://www.cyber.gov.au/business-government/secure-design/artificial-intelligence/careful-adoption-of-agentic-ai-services": ["M1", "M5", "federal guidance", "least privilege"],
+  "https://www.anthropic.com/engineering/harness-design-long-running-apps": ["M4", "separate evaluator", "planner and generator"],
+  "https://www.martinfowler.com/articles/exploring-gen-ai/sdd-3-tools.html": ["M3", "spec-driven development"],
+  "https://www.thoughtworks.com/radar/techniques/ralph-loop": ["M4", "loops", "fresh context"],
+  "https://www.thoughtworks.com/radar/languages-and-frameworks/github-spec-kit": ["M3", "spec-driven development", "instruction bloat"],
+  "https://www.whitehouse.gov/wp-content/uploads/2025/02/M-25-21-Accelerating-Federal-Use-of-AI-through-Innovation-Governance-and-Public-Trust.pdf": ["M1", "OMB policy", "AI governance"],
+  "https://www.whitehouse.gov/articles/2025/04/white-house-releases-new-policies-on-federal-agency-ai-use-and-procurement/": ["M1", "OMB policy", "acquisition"],
+  "https://csrc.nist.gov/pubs/sp/800/218/a/final": ["M5", "SSDF", "secure development"],
+  "https://www.nist.gov/news-events/news/2026/01/caisi-issues-request-information-about-securing-ai-agent-systems": ["M4", "M5", "agent hijacking", "deployment controls"],
+  "https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-142a": ["M1", "M5", "data security"],
+  "https://www.fedramp.gov/ai/": ["M1", "FedRAMP"],
+  "https://claude.com/solutions/government": ["M1", "authorized offerings"],
+  "https://code.claude.com/docs/en/amazon-bedrock": ["M1", "M2", "agency cloud tier", "GovCloud"],
+  "https://docs.aws.amazon.com/govcloud-us/latest/UserGuide/govcloud-bedrock.html": ["M1", "agency cloud tier", "GovCloud"],
+  "https://docs.github.com/en/copilot/concepts/models/fedramp-models": ["M1", "authorized offerings", "model restrictions"],
+  "https://code.claude.com/docs/en/managed-settings": ["M2", "M5", "policy as code"],
+  "https://code.claude.com/docs/en/sandboxing": ["M2", "M4", "sandboxing"],
+  "https://code.claude.com/docs/en/hooks": ["M2", "audit logging"],
+  "https://developers.openai.com/codex/concepts/sandboxing": ["M2", "sandboxing", "network isolation"],
+  "https://developers.openai.com/codex/agent-approvals-security": ["M2", "approvals"],
+  "https://github.com/openai/codex": ["M2", "M5", "local tier", "open-source agent"],
+  "https://github.com/sst/opencode": ["M2", "local tier", "open-source agent"],
+  "https://github.com/agentsmd/agents.md": ["M2", "AGENTS.md"],
+  "https://aaif.io/projects/agent-skills": ["M2", "skills"],
+  "https://github.com/github/spec-kit": ["M3", "spec-driven development"],
+  "https://github.com/anthropics/claude-code": ["M4", "devcontainer", "egress firewall"],
+  "https://github.com/usnistgov/agentdojo-inspect": ["M4", "agent hijacking", "evaluation"],
+  "https://github.com/semgrep/semgrep": ["M5", "code scanning"],
+  "https://github.com/gitleaks/gitleaks": ["M5", "secret scanning"]
+ },
+ p: [
+  ["Treating a vendor's FedRAMP claim as covering the whole product", "The tool matrix marks a product authorized without naming the exact offering, impact level, models and source date (for example, an enterprise plan that isn't the government offering, or Copilot without the FedRAMP-models policy)"],
+  ["One giant instruction file", "AGENTS.md runs to hundreds of lines, with rules repeated across files and commands that no longer work"],
+  ["Guardrails written as prompts instead of config", "\"Never read .env\" appears in AGENTS.md, but no deny rule, sandbox or managed setting enforces it; web and MCP tools stay enabled in an offline tier"],
+  ["Loops without limits or a sandbox", "loop.sh has no iteration cap, spend cap or stop condition, or skips permissions on the host instead of in a container"],
+  ["Letting the coder grade itself", "The same session writes the code and sets passes to true, or failing features are edited out of feature_list.json"],
+  ["Specs as ceremony", "Spec files generated in bulk, never updated after implementation, with no link from requirements to tests"]
+ ],
+ q: [
+  "An agency allows only a FedRAMP Moderate chat assistant and no installs. What agentic coding practices can you still introduce, and what is off the table?",
+  "Why does a loop with a fresh context each iteration and state kept in files often beat one long session, and what does it cost?",
+  "What does a sandbox stop that a permission rule doesn't, and the other way round?",
+  "When is spec-driven development worth its overhead, and when does it turn into instruction bloat?",
+  "Which agent actions belong in the audit log you'd show an assessor, and why those?"
+ ]
 }
 
 });

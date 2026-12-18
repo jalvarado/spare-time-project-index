@@ -1,6 +1,6 @@
 # Spare-time project index
 
-Twenty-nine hands-on projects for keeping current in AI, data engineering and software architecture. Most run on a laptop with Docker, and none needs more than about $40 a month of cloud.
+Thirty hands-on projects for keeping current in AI, data engineering and software architecture. Most run on a laptop with Docker, and none needs more than about $40 a month of cloud.
 
 Each project has a guide with goals and rubrics, milestones with "finished when" checks, a getting-started walkthrough, tagged reading, pitfalls and questions. A separate page sets out the repo conventions and evidence rules every project follows.
 

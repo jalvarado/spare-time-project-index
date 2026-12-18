@@ -11,7 +11,8 @@
         "evals",
         "llmops",
         "agent",
-        "redteam"
+        "redteam",
+        "fedagents"
       ]
     },
     {
@@ -283,6 +284,15 @@
       "cost_band": "low",
       "json": "redteam.json",
       "markdown": "redteam.md"
+    },
+    {
+      "id": "fedagents",
+      "title": "Coding agents in a regulated agency",
+      "area": "AI & LLM apps",
+      "level": "Intermediate",
+      "cost_band": "low",
+      "json": "fedagents.json",
+      "markdown": "fedagents.md"
     },
     {
       "id": "privacy",
