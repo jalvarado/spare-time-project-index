@@ -156,7 +156,7 @@ litellm --config config.yaml --port 4000
 
 ### Go deeper
 
-- [OpenTelemetry GenAI semantic conventions](https://opentelemetry.io/docs/specs/semconv/gen-ai/): The emerging standard for LLM spans. _Covers: M2, span conventions_
+- [OpenTelemetry GenAI semantic conventions](https://github.com/open-telemetry/semantic-conventions-genai): The emerging standard for LLM spans. _Covers: M2, span conventions_
 - [Prompt caching (Claude docs)](https://platform.claude.com/docs/en/build-with-claude/prompt-caching): Provider-side caching to cut cost and latency. _Covers: M4, provider caching_
 
 ### Tools and docs

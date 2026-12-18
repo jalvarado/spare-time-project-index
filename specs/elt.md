@@ -148,7 +148,7 @@ uv run dagster dev
 
 ### Tools and docs
 
-- [GTFS reference](https://gtfs.org): The transit feed format you ingest. _Covers: M1, source format_
+- [GTFS reference](https://gtfs.org/documentation/schedule/reference/): The transit feed format you ingest. _Covers: M1, source format_
 - [datacontract-cli](https://github.com/datacontract/datacontract-cli): Testing data against a contract. _Covers: M4, contract tests_
 - [dbt incremental models](https://docs.getdbt.com/docs/build/incremental-models): The incremental model in milestone 2. _Covers: M2, incremental models_
 - [dbt state selection (slim CI)](https://docs.getdbt.com/reference/node-selection/methods): Building only changed models in CI. _Covers: M5, slim CI_

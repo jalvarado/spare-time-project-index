@@ -159,7 +159,7 @@ tenant: {
  ],
  r: ["G4", "D3"],
  t: {
-  "https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html": ["M1", "tenancy models"],
+  "https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html": ["M1", "tenancy models"],
   "https://www.postgresql.org/docs/current/ddl-rowsecurity.html": ["M2", "row-level security"],
   "https://research.google/pubs/zanzibar-googles-consistent-global-authorization-system/": ["M4", "relationship-based access"],
   "https://www.oauth.com": ["M3", "OAuth and OIDC"],
@@ -207,10 +207,10 @@ local: {
   "https://www.inkandswitch.com/local-first/": ["M1", "principles"],
   "https://crdt.tech": ["M1", "M3", "CRDT theory"],
   "https://martin.kleppmann.com/2020/07/06/crdt-hard-parts-hydra.html": ["M3", "edge cases"],
-  "https://localfirstweb.dev": ["M5", "tool landscape"],
+  "https://lofi.so": ["M5", "tool landscape"],
   "https://automerge.org": ["M2", "M3", "M4", "Automerge"],
   "https://docs.yjs.dev": ["M5", "alternative CRDT"],
-  "https://electric-sql.com/docs": ["M5", "Postgres sync"],
+  "https://electric.ax/docs/sync": ["M5", "Postgres sync"],
   "https://docs.powersync.com": ["M5", "Postgres sync"]
  },
  p: [
@@ -259,7 +259,7 @@ k8s: {
   "https://kind.sigs.k8s.io": ["M1", "local cluster"],
   "https://docs.k3s.io": ["M1", "VPS cluster"],
   "https://cert-manager.io/docs/": ["M3", "certificates"],
-  "https://github.com/bitnami-labs/sealed-secrets": ["M3", "secrets"]
+  "https://github.com/bitnami/sealed-secrets": ["M3", "secrets"]
  },
  p: [
   ["kubectl apply outside Git", "Resources in the cluster with no manifest in the repo; drift in Argo CD"],

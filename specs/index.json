@@ -285,6 +285,15 @@
       "markdown": "redteam.md"
     },
     {
+      "id": "fedagents",
+      "title": "Coding agents in a regulated agency",
+      "area": "AI & LLM apps",
+      "level": "Intermediate",
+      "cost_band": "low",
+      "json": "fedagents.json",
+      "markdown": "fedagents.md"
+    },
+    {
       "id": "privacy",
       "title": "Privacy-safe data pipeline",
       "area": "Data engineering",

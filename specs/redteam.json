@@ -264,7 +264,7 @@
     },
     {
       "title": "PyRIT",
-      "url": "https://github.com/Azure/PyRIT",
+      "url": "https://github.com/microsoft/PyRIT",
       "note": "Alternative: Microsoft's red-teaming toolkit.",
       "group": "Tools and docs",
       "covers": [

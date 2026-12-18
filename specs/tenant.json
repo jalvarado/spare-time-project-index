@@ -152,9 +152,9 @@
   ],
   "reading": [
     {
-      "title": "SaaS tenant isolation strategies (AWS whitepaper)",
-      "url": "https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html",
-      "note": "Silo, pool and bridge models.",
+      "title": "Silo, pool and bridge models (AWS SaaS Lens)",
+      "url": "https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html",
+      "note": "The three tenancy models and when each fits.",
       "group": "Start here",
       "covers": [
         "M1",

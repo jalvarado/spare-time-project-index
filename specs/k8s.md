@@ -150,6 +150,6 @@ kubectl port-forward svc/argocd-server -n argocd 8080:443
 - [kind](https://kind.sigs.k8s.io): Kubernetes in Docker. _Covers: M1, local cluster_
 - [k3s](https://docs.k3s.io): Lightweight Kubernetes for a VPS. _Covers: M1, VPS cluster_
 - [cert-manager](https://cert-manager.io/docs/): Certificates. _Covers: M3, certificates_
-- [Sealed Secrets](https://github.com/bitnami-labs/sealed-secrets): Encrypted secrets in Git. _Covers: M3, secrets_
+- [Sealed Secrets](https://github.com/bitnami/sealed-secrets): Encrypted secrets in Git. _Covers: M3, secrets_
 
 Repo conventions: see conventions.md.

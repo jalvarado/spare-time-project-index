@@ -193,7 +193,7 @@ COMMIT;`],
  ],
  read: {
   start: [
-   ["SaaS tenant isolation strategies (AWS whitepaper)", "https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html", "Silo, pool and bridge models."],
+   ["Silo, pool and bridge models (AWS SaaS Lens)", "https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html", "The three tenancy models and when each fits."],
    ["Row security policies (Postgres docs)", "https://www.postgresql.org/docs/current/ddl-rowsecurity.html", "RLS details and pitfalls."]
   ],
   deep: [
@@ -240,12 +240,12 @@ npm install @automerge/automerge @automerge/automerge-repo@^2.5 @automerge/autom
   ],
   deep: [
    ["CRDTs: the hard parts (Martin Kleppmann)", "https://martin.kleppmann.com/2020/07/06/crdt-hard-parts-hydra.html", "Talk on the edge cases of real CRDTs."],
-   ["Local-First Web", "https://localfirstweb.dev", "Community list of tools and talks."]
+   ["Local-First Web", "https://lofi.so", "Community list of tools and talks."]
   ],
   docs: [
    ["Automerge", "https://automerge.org", "Docs and tutorial."],
    ["Yjs", "https://docs.yjs.dev", "Alternative CRDT library."],
-   ["ElectricSQL", "https://electric-sql.com/docs", "Postgres sync engine."],
+   ["ElectricSQL", "https://electric.ax/docs/sync", "Postgres sync engine."],
    ["PowerSync", "https://docs.powersync.com", "Postgres to SQLite sync."]
   ]
  },
@@ -292,7 +292,7 @@ kubectl port-forward svc/argocd-server -n argocd 8080:443`],
    ["kind", "https://kind.sigs.k8s.io", "Kubernetes in Docker."],
    ["k3s", "https://docs.k3s.io", "Lightweight Kubernetes for a VPS."],
    ["cert-manager", "https://cert-manager.io/docs/", "Certificates."],
-   ["Sealed Secrets", "https://github.com/bitnami-labs/sealed-secrets", "Encrypted secrets in Git."]
+   ["Sealed Secrets", "https://github.com/bitnami/sealed-secrets", "Encrypted secrets in Git."]
   ]
  },
  done: ["Deleting the cluster and re-bootstrapping restores everything from Git", "No plain-text secrets in the repo", "A new app goes live with one pull request"]

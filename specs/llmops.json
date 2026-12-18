@@ -177,7 +177,7 @@
     },
     {
       "title": "OpenTelemetry GenAI semantic conventions",
-      "url": "https://opentelemetry.io/docs/specs/semconv/gen-ai/",
+      "url": "https://github.com/open-telemetry/semantic-conventions-genai",
       "note": "The emerging standard for LLM spans.",
       "group": "Go deeper",
       "covers": [

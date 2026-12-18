@@ -250,7 +250,7 @@
     },
     {
       "title": "BentoML",
-      "url": "https://docs.bentoml.com",
+      "url": "https://github.com/bentoml/BentoML",
       "note": "Model serving.",
       "group": "Tools and docs",
       "covers": [

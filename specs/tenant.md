@@ -148,7 +148,7 @@ docker run -d -p 8081:8080 -p 3001:3000 openfga/openfga run
 
 ### Start here
 
-- [SaaS tenant isolation strategies (AWS whitepaper)](https://docs.aws.amazon.com/whitepapers/latest/saas-tenant-isolation-strategies/saas-tenant-isolation-strategies.html): Silo, pool and bridge models. _Covers: M1, tenancy models_
+- [Silo, pool and bridge models (AWS SaaS Lens)](https://docs.aws.amazon.com/wellarchitected/latest/saas-lens/silo-pool-and-bridge-models.html): The three tenancy models and when each fits. _Covers: M1, tenancy models_
 - [Row security policies (Postgres docs)](https://www.postgresql.org/docs/current/ddl-rowsecurity.html): RLS details and pitfalls. _Covers: M2, row-level security_
 
 ### Go deeper

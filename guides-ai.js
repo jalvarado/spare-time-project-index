@@ -357,7 +357,7 @@ litellm_settings:
    ["Langfuse self-hosting", "https://langfuse.com/self-hosting", "Running Langfuse with Docker Compose."]
   ],
   deep: [
-   ["OpenTelemetry GenAI semantic conventions", "https://opentelemetry.io/docs/specs/semconv/gen-ai/", "The emerging standard for LLM spans."],
+   ["OpenTelemetry GenAI semantic conventions", "https://github.com/open-telemetry/semantic-conventions-genai", "The emerging standard for LLM spans."],
    ["Prompt caching (Claude docs)", "https://platform.claude.com/docs/en/build-with-claude/prompt-caching", "Provider-side caching to cut cost and latency."]
   ],
   docs: [

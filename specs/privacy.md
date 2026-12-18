@@ -195,7 +195,7 @@ tbl.maintenance.expire_snapshots().older_than(dt.datetime.now(dt.timezone.utc)).
 
 ### Tools and docs
 
-- [Microsoft Presidio](https://microsoft.github.io/presidio/): Analyzer, anonymizer and custom recognizers. _Covers: M2, M3, detection, anonymization_
+- [Microsoft Presidio](https://presidio.dataprivacystack.org/): Analyzer, anonymizer and custom recognizers. _Covers: M2, M3, detection, anonymization_
 - [Faker](https://faker.readthedocs.io): Synthetic personal data. _Covers: M1, synthetic data_
 - [Iceberg table maintenance](https://iceberg.apache.org/docs/latest/maintenance/): Expiring snapshots and removing orphan files. _Covers: M4, snapshot expiry, orphan files_
 - [PyIceberg](https://py.iceberg.apache.org): Deletes and maintenance from Python. _Covers: M4, deletes_

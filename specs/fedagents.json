@@ -1,0 +1,551 @@
+{
+  "spec_version": "1.2",
+  "id": "fedagents",
+  "title": "Coding agents in a regulated agency",
+  "area": "AI & LLM apps",
+  "level": "Intermediate",
+  "time": "2–3 weekends",
+  "cost": "$0 local with open-weight models, ~$5–15 API on an authorized tier",
+  "cost_band": "low",
+  "summary": "Build a small pilot kit for an agency's first agentic coding work: pick a deployment tier its rules allow, set up a repo with tested guardrails and audit logs, and measure the results on a handful of tasks.",
+  "why": "Agencies want to try agentic coding but can only use tools their authorizing official has approved, and their code and data can't leave the authorization boundary. The practices that work best right now (a short AGENTS.md that maps a docs/ folder, one deterministic check command, guardrails in config, sandboxes and audit logs) suit those limits well: they make agents predictable, reviewable and contained. This project builds a small, reusable pilot kit on a synthetic codebase that you can adapt to whichever deployment tier an agency allows: an authorized hosted tool, models in the agency's own GovCloud or Azure Government tenant, or local open-weight models with nothing leaving the machine.",
+  "technologies": [
+    "Claude Code",
+    "Codex CLI",
+    "Ollama",
+    "gpt-oss",
+    "AGENTS.md",
+    "Agent Skills",
+    "Semgrep"
+  ],
+  "learning_goals": [
+    "Harness engineering: AGENTS.md maps, skills, checks, sandboxes and hooks",
+    "Testing guardrails and reading an agent audit log",
+    "Matching agent tooling to FedRAMP, agency boundaries and install limits"
+  ],
+  "goals": [
+    {
+      "id": "G1",
+      "text": "A tool-and-tier decision for a fictional agency: its constraints, the tools allowed in each deployment tier, and every authorization claim with its source and the date you checked it",
+      "needs_real_run": false,
+      "evidence": "docs/agency-profile.md (the fictional agency's constraints); docs/tool-matrix.md with one row per tool: tier, exact offering and models covered, authorization and impact level, source link, date checked; docs/adr/0001-tool-and-tier.md",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Tools listed without sources or dates, or no tiers",
+        "met": "Three tiers, every authorization claim linked and dated, and a recommended tier with its reasons",
+        "exceeded": "A second agency profile with stricter rules (no installs, no external AI) and how the recommendation changes"
+      }
+    },
+    {
+      "id": "G2",
+      "text": "One repo setup (AGENTS.md map, docs/, a skill, one check command) that works with both a hosted agent and a local open-weight agent",
+      "needs_real_run": true,
+      "evidence": "AGENTS.md (about 100 lines or fewer) and docs/; .agents/skills/ or .claude/skills/ with at least one skill; Makefile check target; results/runs/DATE-two-agents.md",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Instructions in one long file, or only one agent tried",
+        "met": "Short AGENTS.md map, one make check, and the same task completed by a hosted and a local agent",
+        "exceeded": "A third agent or model completes the task with no change to the shared files"
+      }
+    },
+    {
+      "id": "G3",
+      "text": "Guardrails in config (permissions, sandbox, audit hook), tested against actions that should be blocked",
+      "needs_real_run": true,
+      "evidence": ".claude/settings.json and Codex config with sandbox and audit hook; deny rules; logs/agent-audit.jsonl sample in results/runs/; results/runs/DATE-guardrails.md listing each forbidden action tried, the agent, the result and what blocked it",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "Guardrails only in prompts, or config that was never tested",
+        "met": "Guardrails in config, a forbidden read and a network call tried with both agents, results shown in the audit log, and anything that got through written down",
+        "exceeded": "Guardrails also packaged as managed settings and run in a container with egress limited to the model endpoint, or a planted prompt-injection file caught or contained, shown in the log"
+      }
+    },
+    {
+      "id": "G4",
+      "text": "A small measured pilot on two deployment tiers, with agent-written code scanned and reviewed, and a readout and governance pack written for an agency audience",
+      "needs_real_run": true,
+      "evidence": "tasks/ with 5+ tasks and hidden tests; results/pilot/DATE-tiers.csv (task, tier, pass, minutes, tokens, review findings); Semgrep and gitleaks output; docs/pilot-readout.md; docs/governance/ (data-flow diagram, policy-as-code, audit sample, SSDF 800-218 mapping)",
+      "rubric": {
+        "not_started": "None of this goal's own evidence exists in the repo.",
+        "partial": "One tier only, or pass counts without review findings",
+        "met": "5+ tasks on two tiers with pass or fail, time, tokens and review findings, scans clean or findings fixed, and a one-page readout that says how small the sample is",
+        "exceeded": "10+ tasks with repeated runs per task, and a cost-per-accepted-change estimate"
+      }
+    }
+  ],
+  "milestones": [
+    {
+      "id": "M1",
+      "title": "Constraints first",
+      "description": "Write up a fictional agency: data categorization (no CUI or PII in the pilot), the tools on its approved list, egress rules, install rights and who signs off. Sort the options into three tiers: authorized hosted tool, model endpoint in the agency's own cloud tenant, local open-weight model. For each tool, record what exactly is authorized (offering, impact level, which models), with the link and date you checked.",
+      "finished_when": "docs/agency-profile.md, docs/tool-matrix.md (linked and dated) and docs/adr/0001-tool-and-tier.md are committed."
+    },
+    {
+      "id": "M2",
+      "title": "Repo setup",
+      "description": "Build a small synthetic service with tests. Add a short AGENTS.md that points into docs/, one Agent Skill for a repeatable task, and a single `make check`. Run the same task with a hosted agent and a local one.",
+      "finished_when": "AGENTS.md, a skill and make check are committed, and results/runs/DATE-two-agents.md shows one task done by both agents."
+    },
+    {
+      "id": "M3",
+      "title": "Guardrails and audit log",
+      "description": "Put the rules in config: deny rules for secrets and network tools, sandboxing, and a hook that logs every tool call, including blocked ones. Then try to break them: ask each agent to read a fake secret and to reach the network, and record what was blocked, by what, and what got through.",
+      "finished_when": "The guardrail config and audit hook are committed, and results/runs/DATE-guardrails.md shows what each agent was blocked from doing, with audit entries."
+    },
+    {
+      "id": "M4",
+      "title": "Small pilot",
+      "description": "Write five or more small tasks with hidden tests. Run them on two tiers (for example a hosted frontier model and a local open-weight model) with the same setup. Record pass or fail, review findings, time and tokens, and scan the agent-written code with Semgrep and gitleaks.",
+      "finished_when": "tasks/, results/pilot/DATE-tiers.csv and the scan output are committed."
+    },
+    {
+      "id": "M5",
+      "title": "Readout",
+      "description": "Write a one-page readout for agency leadership: what worked, what didn't, what review caught and what you'd recommend. Add a short governance pack: data-flow diagram, policy-as-code, audit-log sample and an SSDF mapping.",
+      "finished_when": "docs/pilot-readout.md and docs/governance/ are committed."
+    }
+  ],
+  "done_when": [
+    {
+      "id": "D1",
+      "text": "You can hand an agency a one-page tool-and-tier recommendation where every authorization claim has a source and a date",
+      "needs_real_run": false,
+      "evidence": "docs/tool-matrix.md and docs/adr/0001-tool-and-tier.md, with every authorization claim linked and dated"
+    },
+    {
+      "id": "D2",
+      "text": "The same repo runs a task with a hosted agent and a local open-weight agent",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-two-agents.md showing the same task done by a hosted and a local agent from the same repo"
+    },
+    {
+      "id": "D3",
+      "text": "You tried to get each agent to read a secret and reach the network, and the log shows what was blocked",
+      "needs_real_run": true,
+      "evidence": "results/runs/DATE-guardrails.md and the matching logs/agent-audit.jsonl excerpt, with entries for both agents"
+    },
+    {
+      "id": "D4",
+      "text": "You can show with numbers where agents helped on your tasks, where they didn't, and what the review caught",
+      "needs_real_run": true,
+      "evidence": "results/pilot/DATE-tiers.csv and docs/pilot-readout.md stating where agents helped, where they didn't, and what review and scans caught"
+    }
+  ],
+  "getting_started": [
+    {
+      "step": 1,
+      "text": "Work only on a synthetic repo you own: never agency code, data or credentials at home. Authorization status changes often, so treat every statement here as a lead to check on the FedRAMP Marketplace and the vendor's government pages, and record the date you checked. Look past the product name: on 18 December 2026, OpenAI said its downloadable Codex sits outside its FedRAMP boundary and needs the Authorizing Official's review, and the Marketplace listed GitHub Enterprise Cloud with Data Residency, which Copilot's FedRAMP-models policy depends on, as Initial Implementation rather than certified.",
+      "code": null
+    },
+    {
+      "step": 2,
+      "text": "Set up the local tier first, since it works with no external service. Codex CLI talks to Ollama with --oss. Raise the context window: Ollama recommends at least 64k tokens for agents, and with less the agent can lose its plan. If that doesn't fit in memory, use a smaller value and record it with your results.",
+      "code": "ollama pull gpt-oss:20b\nOLLAMA_CONTEXT_LENGTH=65536 ollama serve   # in its own terminal\nnpm install -g @openai/codex\ncodex --oss -m gpt-oss:20b"
+    },
+    {
+      "step": 3,
+      "text": "Keep Codex inside the workspace with no network: put this in ~/.codex/config.toml. Web search has its own setting and stays on (cached) unless you disable it.",
+      "code": "sandbox_mode = \"workspace-write\"\napproval_policy = \"on-request\"\nweb_search = \"disabled\"\n\n[sandbox_workspace_write]\nnetwork_access = false"
+    },
+    {
+      "step": 4,
+      "text": "Write AGENTS.md as a map, not a manual: about 100 lines that point to docs/ for detail. Recent Claude Code versions read AGENTS.md directly when there's no CLAUDE.md; a one-line CLAUDE.md that imports it works on older versions too.",
+      "code": "# AGENTS.md\n## What this is\nPermits API (synthetic data only). Architecture: docs/architecture.md\n\n## Commands\n- make check   # lint, types, tests: run before saying you're done\n- make run\n\n## Rules\n- Never read .env, secrets/ or data/raw/\n- No new dependencies without an entry in docs/stack.md\n\n## Where to look\n- docs/conventions.md, docs/testing.md, docs/security.md\n\n# CLAUDE.md contains one line:\n@AGENTS.md"
+    },
+    {
+      "step": 5,
+      "text": "Put guardrails in config, not in prompts. A project .claude/settings.json for Claude Code: deny secrets and network tools, turn on sandboxing with no retry outside the sandbox, and log every tool call. PostToolUse fires only when a call succeeds, so also log PreToolUse (which catches blocked calls) and PostToolUseFailure. The sandbox covers shell commands only and Anthropic says it isn't a security boundary, so use a container or VM for real isolation. In a real agency these rules go in managed settings; users can still add their own allow rules unless you set allowManagedPermissionRulesOnly. Check the syntax against the current docs for your version.",
+      "code": "{\n  \"permissions\": {\n    \"allow\": [\"Bash(make check)\", \"Bash(make run)\"],\n    \"deny\": [\"Read(./.env)\", \"Read(./.env.*)\", \"Read(./secrets/**)\", \"Read(./data/raw/**)\",\n             \"Bash(curl:*)\", \"Bash(wget:*)\", \"WebFetch\"]\n  },\n  \"sandbox\": { \"enabled\": true, \"allowUnsandboxedCommands\": false },\n  \"hooks\": {\n    \"PreToolUse\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR/.claude/hooks/audit.py\\\"\" } ] }\n    ],\n    \"PostToolUse\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR/.claude/hooks/audit.py\\\"\" } ] }\n    ],\n    \"PostToolUseFailure\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR/.claude/hooks/audit.py\\\"\" } ] }\n    ]\n  }\n}"
+    },
+    {
+      "step": 6,
+      "text": "The audit hook receives each tool call as JSON on stdin. Append it, with a UTC timestamp, to a log you can show an assessor. A PreToolUse entry with no later entry for the same call id was blocked, declined or interrupted.",
+      "code": "# .claude/hooks/audit.py\nimport json, sys, datetime, pathlib\n\nevent = json.load(sys.stdin)\nrecord = {\n    \"ts\": datetime.datetime.now(datetime.timezone.utc).isoformat(),\n    \"session\": event.get(\"session_id\"),\n    \"event\": event.get(\"hook_event_name\"),\n    \"call\": event.get(\"tool_use_id\"),\n    \"tool\": event.get(\"tool_name\"),\n    \"input\": event.get(\"tool_input\"),\n}\nlog = pathlib.Path(__file__).resolve().parents[2] / \"logs/agent-audit.jsonl\"\nlog.parent.mkdir(exist_ok=True)\nwith log.open(\"a\") as f:\n    f.write(json.dumps(record) + \"\\n\")"
+    },
+    {
+      "step": 7,
+      "text": "Point Codex at the same script so both agents write to one log. Codex loads project hooks only in a trusted project, and skips each one until you review and trust it with /hooks.",
+      "code": "# .codex/hooks.json\n{\n  \"hooks\": {\n    \"PreToolUse\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$(git rev-parse --show-toplevel)/.claude/hooks/audit.py\\\"\" } ] }\n    ],\n    \"PostToolUse\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$(git rev-parse --show-toplevel)/.claude/hooks/audit.py\\\"\" } ] }\n    ]\n  }\n}"
+    },
+    {
+      "step": 8,
+      "text": "Score each pilot task with the hidden tests and your own review, not the agent's word for it, then scan everything the agents wrote. In an offline tier, use rule files you've downloaded in advance, since Semgrep's registry configs need network.",
+      "code": "semgrep scan --config p/python --config p/secrets --error\ngitleaks git . --no-banner   # commit history\ngitleaks dir . --no-banner   # files on disk"
+    }
+  ],
+  "reading": [
+    {
+      "title": "Harness engineering: Codex in an agent-first world (OpenAI)",
+      "url": "https://openai.com/index/harness-engineering/",
+      "note": "AGENTS.md as a short map, docs/ as the system of record, observability for agents.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "AGENTS.md",
+        "docs as system of record",
+        "agent observability"
+      ]
+    },
+    {
+      "title": "Effective context engineering for AI agents (Anthropic)",
+      "url": "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents",
+      "note": "Why context is a budget, and how to spend it.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "context engineering"
+      ]
+    },
+    {
+      "title": "Claude Code best practices",
+      "url": "https://code.claude.com/docs/en/best-practices",
+      "note": "Explore, plan, code, commit; keeping context small.",
+      "group": "Start here",
+      "covers": [
+        "M2",
+        "M4",
+        "workflow"
+      ]
+    },
+    {
+      "title": "Careful adoption of agentic AI services (CISA, NSA and partners)",
+      "url": "https://www.cyber.gov.au/publication/careful-adoption-of-agentic-ai-services",
+      "note": "Joint 2026 guidance: least privilege, no broad access to sensitive data.",
+      "group": "Start here",
+      "covers": [
+        "M1",
+        "M5",
+        "federal guidance",
+        "least privilege"
+      ]
+    },
+    {
+      "title": "Effective harnesses for long-running agents (Anthropic)",
+      "url": "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents",
+      "note": "For the stretch loop: feature list, progress file and one feature per session.",
+      "group": "Go deeper",
+      "covers": [
+        "stretch",
+        "loops",
+        "feature lists"
+      ]
+    },
+    {
+      "title": "OMB M-25-21: Accelerating federal use of AI",
+      "url": "https://www.whitehouse.gov/wp-content/uploads/2025/02/M-25-21-Accelerating-Federal-Use-of-AI-through-Innovation-Governance-and-Public-Trust.pdf",
+      "note": "Agency AI governance, generative AI policies and code sharing.",
+      "group": "Go deeper",
+      "covers": [
+        "M1",
+        "OMB policy",
+        "AI governance"
+      ]
+    },
+    {
+      "title": "NIST SP 800-218: Secure Software Development Framework (SSDF)",
+      "url": "https://csrc.nist.gov/pubs/sp/800/218/final",
+      "note": "Secure development practices to map the pilot against; a Rev. 1 draft came out in December 2025.",
+      "group": "Go deeper",
+      "covers": [
+        "M5",
+        "SSDF",
+        "secure development"
+      ]
+    },
+    {
+      "title": "CAISI request for information on securing AI agent systems (NIST)",
+      "url": "https://www.nist.gov/news-events/news/2026/01/caisi-issues-request-information-about-securing-ai-agent-systems",
+      "note": "Agent hijacking and deployment-time controls.",
+      "group": "Go deeper",
+      "covers": [
+        "M3",
+        "M5",
+        "agent hijacking",
+        "deployment controls"
+      ]
+    },
+    {
+      "title": "AI data security best practices (CISA, NSA, FBI)",
+      "url": "https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-142a",
+      "note": "Protecting the data agents read and produce.",
+      "group": "Go deeper",
+      "covers": [
+        "M1",
+        "M5",
+        "data security"
+      ]
+    },
+    {
+      "title": "FedRAMP and AI",
+      "url": "https://www.fedramp.gov/ai/",
+      "note": "Which AI services came through FedRAMP's AI prioritization, which closed in April 2026.",
+      "group": "Go deeper",
+      "covers": [
+        "M1",
+        "FedRAMP"
+      ]
+    },
+    {
+      "title": "Claude for Government",
+      "url": "https://claude.com/solutions/government",
+      "note": "Which Claude offerings are FedRAMP authorized, and which aren't.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "authorized offerings"
+      ]
+    },
+    {
+      "title": "OpenAI for government",
+      "url": "https://openai.com/solutions/industries/government/",
+      "note": "Which OpenAI offerings are certified, and where Codex sits relative to the boundary.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "authorized offerings"
+      ]
+    },
+    {
+      "title": "ChatGPT Enterprise and API Platform for FedRAMP (OpenAI help)",
+      "url": "https://help.openai.com/en/articles/20001070-chatgpt-enterprise-and-api-platform-for-fedramp",
+      "note": "Supported features, and how to configure Codex for the FedRAMP environment.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M2",
+        "authorized offerings",
+        "configuration"
+      ]
+    },
+    {
+      "title": "Claude Code on Amazon Bedrock",
+      "url": "https://code.claude.com/docs/en/amazon-bedrock",
+      "note": "Running Claude Code against Bedrock, including GovCloud regions.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "M2",
+        "agency cloud tier",
+        "GovCloud"
+      ]
+    },
+    {
+      "title": "Amazon Bedrock in AWS GovCloud (US)",
+      "url": "https://docs.aws.amazon.com/govcloud-us/latest/UserGuide/govcloud-bedrock.html",
+      "note": "What Bedrock offers in GovCloud.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "agency cloud tier",
+        "GovCloud"
+      ]
+    },
+    {
+      "title": "AWS services in scope: FedRAMP",
+      "url": "https://aws.amazon.com/compliance/services-in-scope/FedRAMP/",
+      "note": "Which AWS services are authorized, and at what level.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "agency cloud tier",
+        "FedRAMP"
+      ]
+    },
+    {
+      "title": "GitHub Copilot FedRAMP models",
+      "url": "https://docs.github.com/en/copilot/concepts/models/fedramp-models",
+      "note": "Restricting Copilot to FedRAMP Moderate models, and what that needs. Check the platform's own Marketplace status too.",
+      "group": "Tools and docs",
+      "covers": [
+        "M1",
+        "authorized offerings",
+        "model restrictions"
+      ]
+    },
+    {
+      "title": "Claude Code managed settings",
+      "url": "https://code.claude.com/docs/en/managed-settings",
+      "note": "Central policy, and which lists users can still add to.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "M5",
+        "policy as code"
+      ]
+    },
+    {
+      "title": "Claude Code sandboxing",
+      "url": "https://code.claude.com/docs/en/sandboxing",
+      "note": "What the sandbox enforces, and its limits.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "sandboxing"
+      ]
+    },
+    {
+      "title": "Claude Code sandbox environments",
+      "url": "https://code.claude.com/docs/en/sandbox-environments",
+      "note": "Containers and VMs, for when the built-in sandbox isn't enough.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "isolation",
+        "containers"
+      ]
+    },
+    {
+      "title": "Claude Code hooks",
+      "url": "https://code.claude.com/docs/en/hooks",
+      "note": "Running your own code on every tool call.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "audit logging"
+      ]
+    },
+    {
+      "title": "Codex sandboxing",
+      "url": "https://developers.openai.com/codex/concepts/sandboxing",
+      "note": "Read-only and workspace-write modes, network off by default.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "sandboxing",
+        "network isolation"
+      ]
+    },
+    {
+      "title": "Codex approvals and security",
+      "url": "https://developers.openai.com/codex/agent-approvals-security",
+      "note": "Approval policies and when to use each.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "approvals"
+      ]
+    },
+    {
+      "title": "Codex hooks",
+      "url": "https://learn.chatgpt.com/docs/hooks",
+      "note": "Hook events, config files and the trust step.",
+      "group": "Tools and docs",
+      "covers": [
+        "M3",
+        "audit logging"
+      ]
+    },
+    {
+      "title": "Codex CLI",
+      "url": "https://github.com/openai/codex",
+      "note": "Open-source agent that also runs local models via Ollama.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "M4",
+        "local tier",
+        "open-source agent"
+      ]
+    },
+    {
+      "title": "Ollama context length",
+      "url": "https://docs.ollama.com/context-length",
+      "note": "How to set it, and the size recommended for agents.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "local tier",
+        "context window"
+      ]
+    },
+    {
+      "title": "AGENTS.md",
+      "url": "https://github.com/agentsmd/agents.md",
+      "note": "The shared format for agent instructions.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "AGENTS.md"
+      ]
+    },
+    {
+      "title": "Agent Skills (Agentic AI Foundation)",
+      "url": "https://aaif.io/projects/agent-skills",
+      "note": "Reusable instructions loaded only when needed.",
+      "group": "Tools and docs",
+      "covers": [
+        "M2",
+        "skills"
+      ]
+    },
+    {
+      "title": "GitHub Spec Kit",
+      "url": "https://github.com/github/spec-kit",
+      "note": "For the stretch feature: spec, plan, tasks, implement.",
+      "group": "Tools and docs",
+      "covers": [
+        "stretch",
+        "spec-driven development"
+      ]
+    },
+    {
+      "title": "Semgrep",
+      "url": "https://github.com/semgrep/semgrep",
+      "note": "Static analysis for agent-written code.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "code scanning"
+      ]
+    },
+    {
+      "title": "gitleaks",
+      "url": "https://github.com/gitleaks/gitleaks",
+      "note": "Secret scanning.",
+      "group": "Tools and docs",
+      "covers": [
+        "M4",
+        "secret scanning"
+      ]
+    }
+  ],
+  "pitfalls": [
+    {
+      "pitfall": "Treating a vendor's FedRAMP claim as covering the whole product",
+      "symptom_in_code": "The tool matrix marks a product authorized without naming the exact offering, impact level, models and source date (for example, an enterprise plan that isn't the government offering, or Copilot judged by its FedRAMP-models policy without checking the platform's own listing)"
+    },
+    {
+      "pitfall": "One giant instruction file",
+      "symptom_in_code": "AGENTS.md runs to hundreds of lines, with rules repeated across files and commands that no longer work"
+    },
+    {
+      "pitfall": "Guardrails written as prompts instead of config",
+      "symptom_in_code": "\"Never read .env\" appears in AGENTS.md, but no deny rule, sandbox or managed setting enforces it; web and MCP tools stay enabled in an offline tier"
+    },
+    {
+      "pitfall": "An audit log that only shows successes",
+      "symptom_in_code": "The hook is registered for PostToolUse alone, so blocked and failed calls never reach logs/agent-audit.jsonl"
+    },
+    {
+      "pitfall": "Reading too much into a small pilot",
+      "symptom_in_code": "docs/pilot-readout.md gives percentages or a winner from a handful of single runs, with no sample size or repeat runs"
+    }
+  ],
+  "questions": [
+    "An agency allows only a FedRAMP Moderate chat assistant and no installs. What agentic coding practices can you still introduce, and what is off the table?",
+    "What does a sandbox stop that a permission rule doesn't, and the other way round?",
+    "Which agent actions belong in the audit log you'd show an assessor, and why those?"
+  ],
+  "stretch": "Build one feature spec-first with Spec Kit and compare it with a plan-mode build, or run an hour-long loop in a container with a spend cap and a separate evaluator.",
+  "learning_path": null,
+  "conventions": "conventions.json",
+  "rubric_rule": "Exceeded requires Met. Goals and done-when items marked “needs a real run” are rated Partial (pending run) at most until their output is committed at evidence level run. Full rating rules are on the repo conventions page.",
+  "rating_rules": [
+    "Rate each goal as Not started, Partial, Met or Exceeded. Exceeded requires everything in Met.",
+    "Not started means none of the goal's own evidence exists. Shared files such as README.md or PROGRESS.md don't count unless the evidence names a section in them.",
+    "Goals and done-when items marked “needs a real run” need at least one results file at evidence level run. Until it's committed, rate them “Partial (pending run)” at most, even if the code and stubbed tests are complete.",
+    "Where a goal sets a number (a threshold, a count, a percentage), Met needs that number in a committed results file, not in prose.",
+    "Evidence that lives outside the repo (CI runs, pull requests, a Pact Broker, a cloud console, a UI) counts only when a log excerpt or export is copied into results/ and the original is linked from PROGRESS.md.",
+    "When an item depends on another project that doesn't exist yet, use the stand-in the guide names and record it in docs/stack.md, or mark the item not applicable in PROGRESS.md. A missing dependency never counts as a failure."
+  ]
+}

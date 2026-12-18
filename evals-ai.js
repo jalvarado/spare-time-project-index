@@ -261,7 +261,7 @@ llmops: {
  t: {
   "https://docs.litellm.ai": ["M1", "M3", "M4", "proxy config", "fallbacks", "budgets"],
   "https://langfuse.com/self-hosting": ["M2", "tracing"],
-  "https://opentelemetry.io/docs/specs/semconv/gen-ai/": ["M2", "span conventions"],
+  "https://github.com/open-telemetry/semantic-conventions-genai": ["M2", "span conventions"],
   "https://platform.claude.com/docs/en/build-with-claude/prompt-caching": ["M4", "provider caching"],
   "https://redis.io/docs/latest/": ["M4", "cache backend"],
   "https://github.com/Arize-ai/phoenix": ["M2", "alternative tracing"]
@@ -312,7 +312,7 @@ redteam: {
   "https://deepeval.com/docs/getting-started": ["M5", "quality regression"],
   "https://ollama.com/library/llama-guard3": ["M4", "guardrail model"],
   "https://github.com/NVIDIA/garak": ["M3", "alternative scanner"],
-  "https://github.com/Azure/PyRIT": ["M3", "alternative toolkit"]
+  "https://github.com/microsoft/PyRIT": ["M3", "alternative toolkit"]
  },
  p: [
   ["Relying on a guardrail classifier to stop injection", "The only defence is an is_safe() check on input; tools remain reachable"],
@@ -326,6 +326,74 @@ redteam: {
   "Name the three parts of the lethal trifecta in your app, and say which one you removed.",
   "How would you tell a genuinely lower attack success rate from a weaker judge?",
   "What does delimiting untrusted content achieve, and where does it fall short?"
+ ]
+},
+
+fedagents: {
+ g: [
+  ["docs/agency-profile.md (the fictional agency's constraints); docs/tool-matrix.md with one row per tool: tier, exact offering and models covered, authorization and impact level, source link, date checked; docs/adr/0001-tool-and-tier.md", "Tools listed without sources or dates, or no tiers", "Three tiers, every authorization claim linked and dated, and a recommended tier with its reasons", "A second agency profile with stricter rules (no installs, no external AI) and how the recommendation changes"],
+  ["AGENTS.md (about 100 lines or fewer) and docs/; .agents/skills/ or .claude/skills/ with at least one skill; Makefile check target; results/runs/DATE-two-agents.md", "Instructions in one long file, or only one agent tried", "Short AGENTS.md map, one make check, and the same task completed by a hosted and a local agent", "A third agent or model completes the task with no change to the shared files"],
+  [".claude/settings.json and Codex config with sandbox and audit hook; deny rules; logs/agent-audit.jsonl sample in results/runs/; results/runs/DATE-guardrails.md listing each forbidden action tried, the agent, the result and what blocked it", "Guardrails only in prompts, or config that was never tested", "Guardrails in config, a forbidden read and a network call tried with both agents, results shown in the audit log, and anything that got through written down", "Guardrails also packaged as managed settings and run in a container with egress limited to the model endpoint, or a planted prompt-injection file caught or contained, shown in the log"],
+  ["tasks/ with 5+ tasks and hidden tests; results/pilot/DATE-tiers.csv (task, tier, pass, minutes, tokens, review findings); Semgrep and gitleaks output; docs/pilot-readout.md; docs/governance/ (data-flow diagram, policy-as-code, audit sample, SSDF 800-218 mapping)", "One tier only, or pass counts without review findings", "5+ tasks on two tiers with pass or fail, time, tokens and review findings, scans clean or findings fixed, and a one-page readout that says how small the sample is", "10+ tasks with repeated runs per task, and a cost-per-accepted-change estimate"]
+ ],
+ d: [
+  "docs/tool-matrix.md and docs/adr/0001-tool-and-tier.md, with every authorization claim linked and dated",
+  "results/runs/DATE-two-agents.md showing the same task done by a hosted and a local agent from the same repo",
+  "results/runs/DATE-guardrails.md and the matching logs/agent-audit.jsonl excerpt, with entries for both agents",
+  "results/pilot/DATE-tiers.csv and docs/pilot-readout.md stating where agents helped, where they didn't, and what review and scans caught"
+ ],
+ m: [
+  "docs/agency-profile.md, docs/tool-matrix.md (linked and dated) and docs/adr/0001-tool-and-tier.md are committed.",
+  "AGENTS.md, a skill and make check are committed, and results/runs/DATE-two-agents.md shows one task done by both agents.",
+  "The guardrail config and audit hook are committed, and results/runs/DATE-guardrails.md shows what each agent was blocked from doing, with audit entries.",
+  "tasks/, results/pilot/DATE-tiers.csv and the scan output are committed.",
+  "docs/pilot-readout.md and docs/governance/ are committed."
+ ],
+ r: ["G2", "G3", "G4", "D2", "D3", "D4"],
+ t: {
+  "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents": ["stretch", "loops", "feature lists"],
+  "https://openai.com/index/harness-engineering/": ["M2", "AGENTS.md", "docs as system of record", "agent observability"],
+  "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents": ["M2", "context engineering"],
+  "https://code.claude.com/docs/en/best-practices": ["M2", "M4", "workflow"],
+  "https://www.cyber.gov.au/publication/careful-adoption-of-agentic-ai-services": ["M1", "M5", "federal guidance", "least privilege"],
+  "https://www.whitehouse.gov/wp-content/uploads/2025/02/M-25-21-Accelerating-Federal-Use-of-AI-through-Innovation-Governance-and-Public-Trust.pdf": ["M1", "OMB policy", "AI governance"],
+  "https://csrc.nist.gov/pubs/sp/800/218/final": ["M5", "SSDF", "secure development"],
+  "https://www.nist.gov/news-events/news/2026/01/caisi-issues-request-information-about-securing-ai-agent-systems": ["M3", "M5", "agent hijacking", "deployment controls"],
+  "https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-142a": ["M1", "M5", "data security"],
+  "https://www.fedramp.gov/ai/": ["M1", "FedRAMP"],
+  "https://claude.com/solutions/government": ["M1", "authorized offerings"],
+  "https://openai.com/solutions/industries/government/": ["M1", "authorized offerings"],
+  "https://help.openai.com/en/articles/20001070-chatgpt-enterprise-and-api-platform-for-fedramp": ["M1", "M2", "authorized offerings", "configuration"],
+  "https://code.claude.com/docs/en/amazon-bedrock": ["M1", "M2", "agency cloud tier", "GovCloud"],
+  "https://docs.aws.amazon.com/govcloud-us/latest/UserGuide/govcloud-bedrock.html": ["M1", "agency cloud tier", "GovCloud"],
+  "https://aws.amazon.com/compliance/services-in-scope/FedRAMP/": ["M1", "agency cloud tier", "FedRAMP"],
+  "https://docs.github.com/en/copilot/concepts/models/fedramp-models": ["M1", "authorized offerings", "model restrictions"],
+  "https://code.claude.com/docs/en/managed-settings": ["M3", "M5", "policy as code"],
+  "https://code.claude.com/docs/en/sandboxing": ["M3", "sandboxing"],
+  "https://code.claude.com/docs/en/sandbox-environments": ["M3", "isolation", "containers"],
+  "https://code.claude.com/docs/en/hooks": ["M3", "audit logging"],
+  "https://developers.openai.com/codex/concepts/sandboxing": ["M3", "sandboxing", "network isolation"],
+  "https://developers.openai.com/codex/agent-approvals-security": ["M3", "approvals"],
+  "https://learn.chatgpt.com/docs/hooks": ["M3", "audit logging"],
+  "https://github.com/openai/codex": ["M2", "M4", "local tier", "open-source agent"],
+  "https://docs.ollama.com/context-length": ["M2", "local tier", "context window"],
+  "https://github.com/agentsmd/agents.md": ["M2", "AGENTS.md"],
+  "https://aaif.io/projects/agent-skills": ["M2", "skills"],
+  "https://github.com/github/spec-kit": ["stretch", "spec-driven development"],
+  "https://github.com/semgrep/semgrep": ["M4", "code scanning"],
+  "https://github.com/gitleaks/gitleaks": ["M4", "secret scanning"]
+ },
+ p: [
+  ["Treating a vendor's FedRAMP claim as covering the whole product", "The tool matrix marks a product authorized without naming the exact offering, impact level, models and source date (for example, an enterprise plan that isn't the government offering, or Copilot judged by its FedRAMP-models policy without checking the platform's own listing)"],
+  ["One giant instruction file", "AGENTS.md runs to hundreds of lines, with rules repeated across files and commands that no longer work"],
+  ["Guardrails written as prompts instead of config", "\"Never read .env\" appears in AGENTS.md, but no deny rule, sandbox or managed setting enforces it; web and MCP tools stay enabled in an offline tier"],
+  ["An audit log that only shows successes", "The hook is registered for PostToolUse alone, so blocked and failed calls never reach logs/agent-audit.jsonl"],
+  ["Reading too much into a small pilot", "docs/pilot-readout.md gives percentages or a winner from a handful of single runs, with no sample size or repeat runs"]
+ ],
+ q: [
+  "An agency allows only a FedRAMP Moderate chat assistant and no installs. What agentic coding practices can you still introduce, and what is off the table?",
+  "What does a sandbox stop that a permission rule doesn't, and the other way round?",
+  "Which agent actions belong in the audit log you'd show an assessor, and why those?"
  ]
 }
 

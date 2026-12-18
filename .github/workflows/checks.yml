@@ -1,0 +1,51 @@
+name: Checks
+on:
+  pull_request:
+    branches: [main, release]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  data:
+    name: Data and specs
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Check the data lines up
+        run: node tools/validate.js
+      - name: Check specs/ is up to date
+        if: ${{ !cancelled() }}
+        run: |
+          rm -rf specs
+          node tools/build-specs.js
+          if [ -n "$(git status --porcelain specs)" ]; then
+            git status --short specs
+            git --no-pager diff specs
+            echo "::error::specs/ is out of date. Run 'node tools/build-specs.js' and commit the result."
+            exit 1
+          fi
+  pages:
+    name: Pages open in a browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test

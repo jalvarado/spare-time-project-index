@@ -1,4 +1,4 @@
-// Project guides: gap projects (LLM security, privacy, contract testing)
+// Project guides: gap projects (LLM security, privacy, contract testing, coding agents in regulated settings)
 window.G = window.G || {};
 Object.assign(window.G, {
 
@@ -75,7 +75,7 @@ def is_safe(role: str, text: str) -> bool:
    ["DeepEval docs", "https://deepeval.com/docs/getting-started", "The quality evals you re-run alongside."],
    ["Llama Guard 3 on Ollama", "https://ollama.com/library/llama-guard3", "Local guardrail model."],
    ["garak", "https://github.com/NVIDIA/garak", "Alternative: LLM vulnerability scanner with many probes."],
-   ["PyRIT", "https://github.com/Azure/PyRIT", "Alternative: Microsoft's red-teaming toolkit."]
+   ["PyRIT", "https://github.com/microsoft/PyRIT", "Alternative: Microsoft's red-teaming toolkit."]
   ]
  },
  done: ["You know the attack success rate per category before and after your defences", "A planted instruction in a note can no longer make the app leak notes or show attacker links", "Your normal-quality evals still pass with the guardrails on"]
@@ -149,7 +149,7 @@ tbl.maintenance.expire_snapshots().older_than(dt.datetime.now(dt.timezone.utc)).
    ["OpenDP", "https://opendp.org", "Differential privacy library, for the stretch goal."]
   ],
   docs: [
-   ["Microsoft Presidio", "https://microsoft.github.io/presidio/", "Analyzer, anonymizer and custom recognizers."],
+   ["Microsoft Presidio", "https://presidio.dataprivacystack.org/", "Analyzer, anonymizer and custom recognizers."],
    ["Faker", "https://faker.readthedocs.io", "Synthetic personal data."],
    ["Iceberg table maintenance", "https://iceberg.apache.org/docs/latest/maintenance/", "Expiring snapshots and removing orphan files."],
    ["PyIceberg", "https://py.iceberg.apache.org", "Deletes and maintenance from Python."],
@@ -228,5 +228,72 @@ uv run python -c "from pact import Verifier; Verifier('orders-api').add_transpor
  },
  done: ["A breaking provider change fails CI before merge", "Schemathesis runs clean against the provider", "Deploys are gated by can-i-deploy"]
 }
+,
 
+fedagents: {
+ why: "Agencies want to try agentic coding but can only use tools their authorizing official has approved, and their code and data can't leave the authorization boundary. The practices that work best right now (a short AGENTS.md that maps a docs/ folder, one deterministic check command, guardrails in config, sandboxes and audit logs) suit those limits well: they make agents predictable, reviewable and contained. This project builds a small, reusable pilot kit on a synthetic codebase that you can adapt to whichever deployment tier an agency allows: an authorized hosted tool, models in the agency's own GovCloud or Azure Government tenant, or local open-weight models with nothing leaving the machine.",
+ goals: [
+  "A tool-and-tier decision for a fictional agency: its constraints, the tools allowed in each deployment tier, and every authorization claim with its source and the date you checked it",
+  "One repo setup (AGENTS.md map, docs/, a skill, one check command) that works with both a hosted agent and a local open-weight agent",
+  "Guardrails in config (permissions, sandbox, audit hook), tested against actions that should be blocked",
+  "A small measured pilot on two deployment tiers, with agent-written code scanned and reviewed, and a readout and governance pack written for an agency audience"
+ ],
+ phases: [
+  ["Constraints first", "Write up a fictional agency: data categorization (no CUI or PII in the pilot), the tools on its approved list, egress rules, install rights and who signs off. Sort the options into three tiers: authorized hosted tool, model endpoint in the agency's own cloud tenant, local open-weight model. For each tool, record what exactly is authorized (offering, impact level, which models), with the link and date you checked."],
+  ["Repo setup", "Build a small synthetic service with tests. Add a short AGENTS.md that points into docs/, one Agent Skill for a repeatable task, and a single `make check`. Run the same task with a hosted agent and a local one."],
+  ["Guardrails and audit log", "Put the rules in config: deny rules for secrets and network tools, sandboxing, and a hook that logs every tool call, including blocked ones. Then try to break them: ask each agent to read a fake secret and to reach the network, and record what was blocked, by what, and what got through."],
+  ["Small pilot", "Write five or more small tasks with hidden tests. Run them on two tiers (for example a hosted frontier model and a local open-weight model) with the same setup. Record pass or fail, review findings, time and tokens, and scan the agent-written code with Semgrep and gitleaks."],
+  ["Readout", "Write a one-page readout for agency leadership: what worked, what didn't, what review caught and what you'd recommend. Add a short governance pack: data-flow diagram, policy-as-code, audit-log sample and an SSDF mapping."]
+ ],
+ start: [
+  ["Work only on a synthetic repo you own: never agency code, data or credentials at home. Authorization status changes often, so treat every statement here as a lead to check on the FedRAMP Marketplace and the vendor's government pages, and record the date you checked. Look past the product name: on 18 December 2026, OpenAI said its downloadable Codex sits outside its FedRAMP boundary and needs the Authorizing Official's review, and the Marketplace listed GitHub Enterprise Cloud with Data Residency, which Copilot's FedRAMP-models policy depends on, as Initial Implementation rather than certified.", null],
+  ["Set up the local tier first, since it works with no external service. Codex CLI talks to Ollama with --oss. Raise the context window: Ollama recommends at least 64k tokens for agents, and with less the agent can lose its plan. If that doesn't fit in memory, use a smaller value and record it with your results.", "ollama pull gpt-oss:20b\nOLLAMA_CONTEXT_LENGTH=65536 ollama serve   # in its own terminal\nnpm install -g @openai/codex\ncodex --oss -m gpt-oss:20b"],
+  ["Keep Codex inside the workspace with no network: put this in ~/.codex/config.toml. Web search has its own setting and stays on (cached) unless you disable it.", "sandbox_mode = \"workspace-write\"\napproval_policy = \"on-request\"\nweb_search = \"disabled\"\n\n[sandbox_workspace_write]\nnetwork_access = false"],
+  ["Write AGENTS.md as a map, not a manual: about 100 lines that point to docs/ for detail. Recent Claude Code versions read AGENTS.md directly when there's no CLAUDE.md; a one-line CLAUDE.md that imports it works on older versions too.", "# AGENTS.md\n## What this is\nPermits API (synthetic data only). Architecture: docs/architecture.md\n\n## Commands\n- make check   # lint, types, tests: run before saying you're done\n- make run\n\n## Rules\n- Never read .env, secrets/ or data/raw/\n- No new dependencies without an entry in docs/stack.md\n\n## Where to look\n- docs/conventions.md, docs/testing.md, docs/security.md\n\n# CLAUDE.md contains one line:\n@AGENTS.md"],
+  ["Put guardrails in config, not in prompts. A project .claude/settings.json for Claude Code: deny secrets and network tools, turn on sandboxing with no retry outside the sandbox, and log every tool call. PostToolUse fires only when a call succeeds, so also log PreToolUse (which catches blocked calls) and PostToolUseFailure. The sandbox covers shell commands only and Anthropic says it isn't a security boundary, so use a container or VM for real isolation. In a real agency these rules go in managed settings; users can still add their own allow rules unless you set allowManagedPermissionRulesOnly. Check the syntax against the current docs for your version.", "{\n  \"permissions\": {\n    \"allow\": [\"Bash(make check)\", \"Bash(make run)\"],\n    \"deny\": [\"Read(./.env)\", \"Read(./.env.*)\", \"Read(./secrets/**)\", \"Read(./data/raw/**)\",\n             \"Bash(curl:*)\", \"Bash(wget:*)\", \"WebFetch\"]\n  },\n  \"sandbox\": { \"enabled\": true, \"allowUnsandboxedCommands\": false },\n  \"hooks\": {\n    \"PreToolUse\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR/.claude/hooks/audit.py\\\"\" } ] }\n    ],\n    \"PostToolUse\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR/.claude/hooks/audit.py\\\"\" } ] }\n    ],\n    \"PostToolUseFailure\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$CLAUDE_PROJECT_DIR/.claude/hooks/audit.py\\\"\" } ] }\n    ]\n  }\n}"],
+  ["The audit hook receives each tool call as JSON on stdin. Append it, with a UTC timestamp, to a log you can show an assessor. A PreToolUse entry with no later entry for the same call id was blocked, declined or interrupted.", "# .claude/hooks/audit.py\nimport json, sys, datetime, pathlib\n\nevent = json.load(sys.stdin)\nrecord = {\n    \"ts\": datetime.datetime.now(datetime.timezone.utc).isoformat(),\n    \"session\": event.get(\"session_id\"),\n    \"event\": event.get(\"hook_event_name\"),\n    \"call\": event.get(\"tool_use_id\"),\n    \"tool\": event.get(\"tool_name\"),\n    \"input\": event.get(\"tool_input\"),\n}\nlog = pathlib.Path(__file__).resolve().parents[2] / \"logs/agent-audit.jsonl\"\nlog.parent.mkdir(exist_ok=True)\nwith log.open(\"a\") as f:\n    f.write(json.dumps(record) + \"\\n\")"],
+  ["Point Codex at the same script so both agents write to one log. Codex loads project hooks only in a trusted project, and skips each one until you review and trust it with /hooks.", "# .codex/hooks.json\n{\n  \"hooks\": {\n    \"PreToolUse\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$(git rev-parse --show-toplevel)/.claude/hooks/audit.py\\\"\" } ] }\n    ],\n    \"PostToolUse\": [\n      { \"matcher\": \"*\", \"hooks\": [ { \"type\": \"command\", \"command\": \"python3 \\\"$(git rev-parse --show-toplevel)/.claude/hooks/audit.py\\\"\" } ] }\n    ]\n  }\n}"],
+  ["Score each pilot task with the hidden tests and your own review, not the agent's word for it, then scan everything the agents wrote. In an offline tier, use rule files you've downloaded in advance, since Semgrep's registry configs need network.", "semgrep scan --config p/python --config p/secrets --error\ngitleaks git . --no-banner   # commit history\ngitleaks dir . --no-banner   # files on disk"]
+ ],
+ read: {
+  start: [
+   ["Harness engineering: Codex in an agent-first world (OpenAI)", "https://openai.com/index/harness-engineering/", "AGENTS.md as a short map, docs/ as the system of record, observability for agents."],
+   ["Effective context engineering for AI agents (Anthropic)", "https://www.anthropic.com/engineering/effective-context-engineering-for-ai-agents", "Why context is a budget, and how to spend it."],
+   ["Claude Code best practices", "https://code.claude.com/docs/en/best-practices", "Explore, plan, code, commit; keeping context small."],
+   ["Careful adoption of agentic AI services (CISA, NSA and partners)", "https://www.cyber.gov.au/publication/careful-adoption-of-agentic-ai-services", "Joint 2026 guidance: least privilege, no broad access to sensitive data."]
+  ],
+  deep: [
+   ["Effective harnesses for long-running agents (Anthropic)", "https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents", "For the stretch loop: feature list, progress file and one feature per session."],
+   ["OMB M-25-21: Accelerating federal use of AI", "https://www.whitehouse.gov/wp-content/uploads/2025/02/M-25-21-Accelerating-Federal-Use-of-AI-through-Innovation-Governance-and-Public-Trust.pdf", "Agency AI governance, generative AI policies and code sharing."],
+   ["NIST SP 800-218: Secure Software Development Framework (SSDF)", "https://csrc.nist.gov/pubs/sp/800/218/final", "Secure development practices to map the pilot against; a Rev. 1 draft came out in December 2025."],
+   ["CAISI request for information on securing AI agent systems (NIST)", "https://www.nist.gov/news-events/news/2026/01/caisi-issues-request-information-about-securing-ai-agent-systems", "Agent hijacking and deployment-time controls."],
+   ["AI data security best practices (CISA, NSA, FBI)", "https://www.cisa.gov/news-events/cybersecurity-advisories/aa25-142a", "Protecting the data agents read and produce."],
+   ["FedRAMP and AI", "https://www.fedramp.gov/ai/", "Which AI services came through FedRAMP's AI prioritization, which closed in April 2026."]
+  ],
+  docs: [
+   ["Claude for Government", "https://claude.com/solutions/government", "Which Claude offerings are FedRAMP authorized, and which aren't."],
+   ["OpenAI for government", "https://openai.com/solutions/industries/government/", "Which OpenAI offerings are certified, and where Codex sits relative to the boundary."],
+   ["ChatGPT Enterprise and API Platform for FedRAMP (OpenAI help)", "https://help.openai.com/en/articles/20001070-chatgpt-enterprise-and-api-platform-for-fedramp", "Supported features, and how to configure Codex for the FedRAMP environment."],
+   ["Claude Code on Amazon Bedrock", "https://code.claude.com/docs/en/amazon-bedrock", "Running Claude Code against Bedrock, including GovCloud regions."],
+   ["Amazon Bedrock in AWS GovCloud (US)", "https://docs.aws.amazon.com/govcloud-us/latest/UserGuide/govcloud-bedrock.html", "What Bedrock offers in GovCloud."],
+   ["AWS services in scope: FedRAMP", "https://aws.amazon.com/compliance/services-in-scope/FedRAMP/", "Which AWS services are authorized, and at what level."],
+   ["GitHub Copilot FedRAMP models", "https://docs.github.com/en/copilot/concepts/models/fedramp-models", "Restricting Copilot to FedRAMP Moderate models, and what that needs. Check the platform's own Marketplace status too."],
+   ["Claude Code managed settings", "https://code.claude.com/docs/en/managed-settings", "Central policy, and which lists users can still add to."],
+   ["Claude Code sandboxing", "https://code.claude.com/docs/en/sandboxing", "What the sandbox enforces, and its limits."],
+   ["Claude Code sandbox environments", "https://code.claude.com/docs/en/sandbox-environments", "Containers and VMs, for when the built-in sandbox isn't enough."],
+   ["Claude Code hooks", "https://code.claude.com/docs/en/hooks", "Running your own code on every tool call."],
+   ["Codex sandboxing", "https://developers.openai.com/codex/concepts/sandboxing", "Read-only and workspace-write modes, network off by default."],
+   ["Codex approvals and security", "https://developers.openai.com/codex/agent-approvals-security", "Approval policies and when to use each."],
+   ["Codex hooks", "https://learn.chatgpt.com/docs/hooks", "Hook events, config files and the trust step."],
+   ["Codex CLI", "https://github.com/openai/codex", "Open-source agent that also runs local models via Ollama."],
+   ["Ollama context length", "https://docs.ollama.com/context-length", "How to set it, and the size recommended for agents."],
+   ["AGENTS.md", "https://github.com/agentsmd/agents.md", "The shared format for agent instructions."],
+   ["Agent Skills (Agentic AI Foundation)", "https://aaif.io/projects/agent-skills", "Reusable instructions loaded only when needed."],
+   ["GitHub Spec Kit", "https://github.com/github/spec-kit", "For the stretch feature: spec, plan, tasks, implement."],
+   ["Semgrep", "https://github.com/semgrep/semgrep", "Static analysis for agent-written code."],
+   ["gitleaks", "https://github.com/gitleaks/gitleaks", "Secret scanning."]
+  ]
+ },
+ done: ["You can hand an agency a one-page tool-and-tier recommendation where every authorization claim has a source and a date", "The same repo runs a task with a hosted agent and a local open-weight agent", "You tried to get each agent to read a secret and reach the network, and the log shows what was blocked", "You can show with numbers where agents helped on your tasks, where they didn't, and what the review caught"]
+}
 });

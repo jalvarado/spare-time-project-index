@@ -147,7 +147,7 @@ with mlflow.start_run():
    ["Feast", "https://docs.feast.dev", "Feature store concepts and quickstart."],
    ["MLflow", "https://mlflow.org/docs/latest/", "Tracking and model registry."],
    ["Evidently", "https://github.com/evidentlyai/evidently", "Drift and data-quality reports."],
-   ["BentoML", "https://docs.bentoml.com", "Model serving."]
+   ["BentoML", "https://github.com/bentoml/BentoML", "Model serving."]
   ]
  },
  done: ["Training and serving read features from the same definitions", "You can roll back to the previous model in one step", "A simulated drift event triggers retraining and a promotion decision"]
