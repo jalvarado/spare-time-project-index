@@ -16,7 +16,11 @@ The site is plain static HTML and JavaScript with no build step, served by GitHu
 | `conventions.js` | Shared repo conventions, results and run-log rules, rating rules and the red-team limit |
 | `specs/` | Machine-readable copy of every project spec (`<id>.json`, `<id>.md`), plus `index.json` and the conventions |
 | `tools/build-specs.js` | Regenerates `specs/` from the page data |
-| `tools/validate.js` | Checks that guides and evaluation data line up (counts, rubrics, run flags, link tags) |
+| `tools/validate.js` | Checks that cards, learning paths, guides and evaluation data line up (counts, rubrics, run flags, link tags) |
+| `tools/page-data.js` | Loads the page data for the scripts and tests |
+| `tools/pages.spec.js` | Browser test: opens the home page, conventions page and every guide |
+| `tools/serve.js` | Small local server the browser test uses |
+| `.github/workflows/checks.yml` | Runs all the checks on pull requests |
 
 ## Editing
 
@@ -29,6 +33,22 @@ The site is plain static HTML and JavaScript with no build step, served by GitHu
    ```
 
 3. Commit the content changes and the regenerated `specs/` together.
+
+## Checks
+
+Every pull request into `main` or `release` runs three checks, and so does every push to `main`:
+
+- **Data**: `tools/validate.js` finds no problems.
+- **Specs**: `specs/` matches what `tools/build-specs.js` generates.
+- **Pages**: every page opens in a browser with no errors, shows its content and fits a phone screen.
+
+To run the browser test locally (needs Node):
+
+```bash
+npm ci
+npx playwright install chromium
+npm test
+```
 
 ## Publishing
 

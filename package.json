@@ -1,0 +1,13 @@
+{
+  "name": "spare-time-project-index",
+  "private": true,
+  "description": "Development checks only. The site itself has no build step.",
+  "scripts": {
+    "validate": "node tools/validate.js",
+    "specs": "node tools/build-specs.js",
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1"
+  }
+}

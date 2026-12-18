@@ -1,14 +1,18 @@
-// Checks that guide and evaluation data line up. Run: node tools/validate.js
+// Checks that project cards, learning paths, guides and evaluation data line up. Run: node tools/validate.js
 // Exits with code 1 and lists problems if anything is out of step.
-const path = require("path");
-const root = path.join(__dirname, "..");
-global.window = {};
-for (const f of ["guides-ai", "guides-ml", "guides-data", "guides-arch", "guides-gaps", "conventions", "evals-ai", "evals-ml", "evals-data", "evals-arch"])
-  require(path.join(root, f + ".js"));
-const { G, E } = window;
+const { AREAS, P, PATHS, G, E } = require("./page-data");
 const bad = [];
+const ids = P.map(p => p.id);
+ids.forEach((id, i) => { if (ids.indexOf(id) !== i) bad.push(`${id}: more than one card in index.html`); });
+P.forEach(p => {
+  if (!G[p.id]) bad.push(`${p.id}: card in index.html but no guide`);
+  if (!AREAS[p.a]) bad.push(`${p.id}: card uses unknown area "${p.a}"`);
+});
+Object.keys(E).forEach(id => { if (!G[id]) bad.push(`${id}: evaluation data but no guide`); });
+PATHS.forEach(x => x.s.forEach(id => { if (!ids.includes(id)) bad.push(`learning path "${x.t}": no project called "${id}"`); }));
 for (const id in G) {
   const g = G[id], e = E[id];
+  if (!ids.includes(id)) bad.push(`${id}: guide but no card in index.html`);
   if (!e) { bad.push(`${id}: no evaluation data`); continue; }
   if (e.g.length !== g.goals.length) bad.push(`${id}: ${g.goals.length} goals but ${e.g.length} rubric rows`);
   if (e.d.length !== g.done.length) bad.push(`${id}: ${g.done.length} done-when items but ${e.d.length} evidence lines`);
