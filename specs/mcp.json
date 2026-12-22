@@ -122,11 +122,17 @@
       "evidence": "Tests asserting result size caps (limit parameter, truncated fields) and sample sizes in results/"
     }
   ],
+  "repo_setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js mcp ../mcp-project\ncd ../mcp-project && git init"
+  },
   "getting_started": [
     {
       "step": 1,
       "text": "Create a project with the official Python SDK (version 2; v1 code that imports FastMCP needs the migration guide).",
-      "code": "uv init notes-mcp && cd notes-mcp\nuv add \"mcp[cli]\""
+      "code": "uv init\nuv add \"mcp[cli]\""
     },
     {
       "step": 2,

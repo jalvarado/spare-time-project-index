@@ -98,7 +98,7 @@ privacy: {
   ["Share", "Build an aggregated, generalized extract and check k-anonymity on quasi-identifiers such as postcode, birth year and gender."]
  ],
  start: [
-  ["Install the tools and Presidio's default spaCy model (about 400 MB; en_core_web_sm is a faster, less accurate option).", `uv init privacy-lab && cd privacy-lab
+  ["Install the tools and Presidio's default spaCy model (about 400 MB; en_core_web_sm is a faster, less accurate option).", `uv init
 uv add presidio-analyzer presidio-anonymizer faker duckdb "pyiceberg[sql-sqlite,pyarrow]"
 uv run python -m spacy download en_core_web_lg`],
   ["Generate a raw table with PII in columns and in free text.", `from faker import Faker
@@ -175,7 +175,7 @@ contracts: {
   ["Gate releases", "can-i-deploy in CI, plus breaking-change diffs on OpenAPI (oasdiff) and AsyncAPI or event schemas."]
  ],
  start: [
-  ["Install the tools (pact-python 3 and later have a new API; older tutorials won't match).", `uv init contracts && cd contracts
+  ["Install the tools (pact-python 3 and later have a new API; older tutorials won't match).", `uv init
 uv add --dev pact-python pytest requests schemathesis
 uv add fastapi uvicorn`],
   ["Write the consumer test. It starts a mock provider, checks your client against it and writes pacts/orders-web-orders-api.json.", `import pytest, requests

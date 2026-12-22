@@ -82,17 +82,28 @@ A short write-up with charts.
 
 ## Getting started
 
+**Set up the repo.** Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.
+
+Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.
+
+Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:
+
+```bash
+node tools/new-project.js bench ../bench-project
+cd ../bench-project && git init
+```
+
 1. Generate TPC-H SF10 with DuckDB and export it as Parquet.
 
 ```
-duckdb tpch.db -c "INSTALL tpch; LOAD tpch; CALL dbgen(sf = 10);
-EXPORT DATABASE 'tpch_sf10' (FORMAT parquet);"
+mkdir -p data && duckdb data/tpch.db -c "INSTALL tpch; LOAD tpch; CALL dbgen(sf = 10);
+EXPORT DATABASE 'data/tpch_sf10' (FORMAT parquet);"
 ```
 
 2. Install the engines. PySpark 4 needs a Java 17+ runtime installed (for example Eclipse Temurin).
 
 ```
-uv init engine-bench && cd engine-bench
+uv init
 uv add duckdb polars datafusion pyspark
 ```
 

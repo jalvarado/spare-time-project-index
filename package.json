@@ -5,6 +5,8 @@
   "scripts": {
     "validate": "node tools/validate.js",
     "specs": "node tools/build-specs.js",
+    "new": "node tools/new-project.js",
+    "test:scaffold": "node --test tools/new-project.test.js",
     "test": "playwright test"
   },
   "devDependencies": {

@@ -1,6 +1,12 @@
 {
   "spec_version": "1.2",
   "version": "1.2",
+  "setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js <id> ../<id>-project\ncd ../<id>-project && git init"
+  },
   "layout": [
     {
       "path": "project.yaml",
@@ -17,6 +23,14 @@
     {
       "path": "docs/adr/NNNN-short-title.md",
       "purpose": "Architecture decision records, numbered from 0001: context, decision, consequences, status. One per significant decision; never rewrite an accepted ADR, supersede it."
+    },
+    {
+      "path": "docs/spec/",
+      "purpose": "The project's spec and these conventions, copied in when the repo was set up, so the work can be checked against the version it started from."
+    },
+    {
+      "path": "docs/templates/",
+      "purpose": "Blank ADR, run log and .meta.json to copy when you write a real one. Templates never count as evidence."
     },
     {
       "path": "docs/",

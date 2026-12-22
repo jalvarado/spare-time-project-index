@@ -82,6 +82,17 @@ Incremental re-indexing on file change, deletes handled, a re-embed command when
 
 ## Getting started
 
+**Set up the repo.** Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.
+
+Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.
+
+Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:
+
+```bash
+node tools/new-project.js rag ../rag-project
+cd ../rag-project && git init
+```
+
 1. Install Ollama, then pull a chat model and an embedding model. Model names here are examples; any current 7–9B instruct model from the Ollama library works.
 
 ```
@@ -92,7 +103,7 @@ ollama pull nomic-embed-text
 2. Create the project with uv (or plain pip and a venv).
 
 ```
-uv init rag-notes && cd rag-notes
+uv init
 uv add lancedb ollama pyarrow fastapi uvicorn pypdf
 ```
 

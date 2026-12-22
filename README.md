@@ -14,13 +14,26 @@ The site is plain static HTML and JavaScript with no build step, served by GitHu
 | `guides-*.js` | Guide content per area: why, goals, milestones, getting started, reading, done-when |
 | `evals-*.js` | Evaluation data per project: evidence and rubric per goal, finish checks, link tags, pitfalls, questions, run flags |
 | `conventions.js` | Shared repo conventions, results and run-log rules, rating rules and the red-team limit |
+| `scaffold.js` | Starter files for a project repo, used by the download button and `tools/new-project.js` |
 | `specs/` | Machine-readable copy of every project spec (`<id>.json`, `<id>.md`), plus `index.json` and the conventions |
 | `tools/build-specs.js` | Regenerates `specs/` from the page data |
 | `tools/validate.js` | Checks that cards, learning paths, guides and evaluation data line up (counts, rubrics, run flags, link tags) |
+| `tools/new-project.js` | Starts a project repo with the shared folder structure and its spec |
 | `tools/page-data.js` | Loads the page data for the scripts and tests |
+| `tools/new-project.test.js` | Tests for `new-project.js` |
 | `tools/pages.spec.js` | Browser test: opens the home page, conventions page and every guide |
 | `tools/serve.js` | Small local server the browser test uses |
 | `.github/workflows/checks.yml` | Runs all the checks on pull requests |
+
+## Start a project
+
+On the site, open a project's guide and choose **Download starter files**. The page builds the zip in the browser, so visitors need nothing installed. From a clone of this repo, this makes the same files:
+
+```bash
+node tools/new-project.js rag ../rag-project
+```
+
+This sets up the folder structure from the conventions page, fills in the project's details and copies in its spec. It needs only Node, never overwrites a file, and lists every project id when run without arguments. It adds no application code: follow the guide's getting-started steps inside the new folder.
 
 ## Editing
 
@@ -36,10 +49,11 @@ The site is plain static HTML and JavaScript with no build step, served by GitHu
 
 ## Checks
 
-Every pull request into `main` or `release` runs three checks, and so does every push to `main`:
+Every pull request into `main` or `release` runs these checks, and so does every push to `main`:
 
 - **Data**: `tools/validate.js` finds no problems.
 - **Specs**: `specs/` matches what `tools/build-specs.js` generates.
+- **Scaffold**: `tools/new-project.js` works for every project and matches the written conventions.
 - **Pages**: every page opens in a browser with no errors, shows its content and fits a phone screen.
 
 To run the browser test locally (needs Node):

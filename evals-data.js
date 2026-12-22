@@ -40,7 +40,7 @@ lake: {
   ["Nanosecond timestamps", "UnsupportedPyArrowTypeException on timestamp[ns] during append"],
   ["Many tiny files", "One small append per day, slow scans and no compaction"],
   ["Relative warehouse paths", "warehouse=file://warehouse without an absolute path; other directories can't find the files"],
-  ["Data committed to Git", "raw/*.parquet tracked instead of ignored with a download script"]
+  ["Data committed to Git", "data/raw/*.parquet tracked instead of ignored with a download script"]
  ],
  q: [
   "What's the difference between a manifest list and a manifest file?",

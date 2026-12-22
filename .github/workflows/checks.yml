@@ -34,6 +34,9 @@ jobs:
             echo "::error::specs/ is out of date. Run 'node tools/build-specs.js' and commit the result."
             exit 1
           fi
+      - name: Check new project repos are set up correctly
+        if: ${{ !cancelled() }}
+        run: node --test tools/new-project.test.js
   pages:
     name: Pages open in a browser
     runs-on: ubuntu-latest

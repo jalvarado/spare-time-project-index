@@ -18,9 +18,9 @@ lake: {
   ["Evolve", "Add a column, change partitioning from month to day, roll back a bad write with time travel."]
  ],
  start: [
-  ["Download a month of trips (about 50 MB).", `mkdir -p raw && curl -L -o raw/yellow_2024-01.parquet \\
+  ["Download a month of trips (about 50 MB).", `mkdir -p data/raw && curl -L -o data/raw/yellow_2024-01.parquet \\
   https://d37ci6vzurbjkk.cloudfront.net/trip-data/yellow_tripdata_2024-01.parquet`],
-  ["Install PyIceberg with the SQLite catalog, plus DuckDB.", `uv init lakehouse && cd lakehouse
+  ["Install PyIceberg with the SQLite catalog, plus DuckDB.", `uv init
 uv add "pyiceberg[sql-sqlite,pyarrow]" duckdb`],
   ["Create a catalog and an Iceberg table, and append the file.", `import os, pyarrow.parquet as pq
 os.environ["PYICEBERG_DOWNCAST_NS_TIMESTAMP_TO_US_ON_WRITE"] = "true"  # Iceberg v2 stores microseconds
@@ -30,13 +30,13 @@ os.makedirs("warehouse", exist_ok=True)
 cat = SqlCatalog("local", uri="sqlite:///warehouse/catalog.db",
                  warehouse=f"file://{os.path.abspath('warehouse')}")
 cat.create_namespace_if_not_exists("nyc")
-df = pq.read_table("raw/yellow_2024-01.parquet")
+df = pq.read_table("data/raw/yellow_2024-01.parquet")
 tbl = cat.create_table_if_not_exists("nyc.trips", schema=df.schema)
 tbl.append(df)
 print(tbl.inspect.snapshots())`],
   ["Try DuckLake for comparison, straight from the DuckDB CLI.", `INSTALL ducklake;
 ATTACH 'ducklake:meta.ducklake' AS lake (DATA_PATH 'lake_data/');
-CREATE TABLE lake.trips AS SELECT * FROM 'raw/*.parquet';
+CREATE TABLE lake.trips AS SELECT * FROM 'data/raw/*.parquet';
 SELECT * FROM lake.snapshots();`]
  ],
  read: {
@@ -78,7 +78,7 @@ elt: {
   ["CI", "GitHub Actions that builds only changed models against a small sample."]
  ],
  start: [
-  ["Install the tools.", `uv init weather-pipeline && cd weather-pipeline
+  ["Install the tools.", `uv init
 uv add "dlt[duckdb]" dbt-duckdb dagster dagster-webserver dagster-dbt dagster-dlt`],
   ["Scaffold a dlt REST API pipeline and point it at Open-Meteo (no key needed).", `uv run dlt init rest_api duckdb`],
   ["Create the dbt project on the same DuckDB file.", `uv run dbt init transform`],
@@ -327,9 +327,9 @@ bench: {
   ["Publish", "A short write-up with charts."]
  ],
  start: [
-  ["Generate TPC-H SF10 with DuckDB and export it as Parquet.", `duckdb tpch.db -c "INSTALL tpch; LOAD tpch; CALL dbgen(sf = 10);
-EXPORT DATABASE 'tpch_sf10' (FORMAT parquet);"`],
-  ["Install the engines. PySpark 4 needs a Java 17+ runtime installed (for example Eclipse Temurin).", `uv init engine-bench && cd engine-bench
+  ["Generate TPC-H SF10 with DuckDB and export it as Parquet.", `mkdir -p data && duckdb data/tpch.db -c "INSTALL tpch; LOAD tpch; CALL dbgen(sf = 10);
+EXPORT DATABASE 'data/tpch_sf10' (FORMAT parquet);"`],
+  ["Install the engines. PySpark 4 needs a Java 17+ runtime installed (for example Eclipse Temurin).", `uv init
 uv add duckdb polars datafusion pyspark`],
   ["Borrow query implementations from the Polars benchmark repo rather than writing 22 queries four times.", `git clone https://github.com/pola-rs/polars-benchmark.git`],
   ["Time each run with a fixed number of threads and warm-up runs, and note memory limits.", `hyperfine --warmup 1 "uv run q1_duckdb.py" "uv run q1_polars.py"`]

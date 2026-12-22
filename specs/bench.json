@@ -123,16 +123,22 @@
       "evidence": "README with hardware, versions, thread counts and the exact commands"
     }
   ],
+  "repo_setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js bench ../bench-project\ncd ../bench-project && git init"
+  },
   "getting_started": [
     {
       "step": 1,
       "text": "Generate TPC-H SF10 with DuckDB and export it as Parquet.",
-      "code": "duckdb tpch.db -c \"INSTALL tpch; LOAD tpch; CALL dbgen(sf = 10);\nEXPORT DATABASE 'tpch_sf10' (FORMAT parquet);\""
+      "code": "mkdir -p data && duckdb data/tpch.db -c \"INSTALL tpch; LOAD tpch; CALL dbgen(sf = 10);\nEXPORT DATABASE 'data/tpch_sf10' (FORMAT parquet);\""
     },
     {
       "step": 2,
       "text": "Install the engines. PySpark 4 needs a Java 17+ runtime installed (for example Eclipse Temurin).",
-      "code": "uv init engine-bench && cd engine-bench\nuv add duckdb polars datafusion pyspark"
+      "code": "uv init\nuv add duckdb polars datafusion pyspark"
     },
     {
       "step": 3,

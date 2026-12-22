@@ -135,6 +135,12 @@
       "evidence": "results/eval/DATE-agent-vs-baseline.csv graded with the eval harness (mean rubric score and pass rate per topic), plus README analysis"
     }
   ],
+  "repo_setup": {
+    "text": "Start from the shared folder structure, then follow the guide's steps inside it. Clone any other tool's repo (Langfuse, Marquez and so on) outside your project folder.",
+    "download": "Open the project's guide on https://jalvarado.github.io/spare-time-project-index/ and choose “Download starter files”. Unzip the file and run git init inside the new folder.",
+    "script": "Or, with Node, run this from a clone of https://github.com/jalvarado/spare-time-project-index. It makes the same files:",
+    "code": "node tools/new-project.js agent ../agent-project\ncd ../agent-project && git init"
+  },
   "getting_started": [
     {
       "step": 1,
@@ -144,7 +150,7 @@
     {
       "step": 2,
       "text": "Set up the project and a search backend (SearXNG locally, or a search API key).",
-      "code": "uv init research-agent && cd research-agent\nuv add anthropic langgraph langgraph-checkpoint-sqlite httpx trafilatura\ndocker run -d -p 8888:8080 searxng/searxng"
+      "code": "uv init\nuv add anthropic langgraph langgraph-checkpoint-sqlite httpx trafilatura\ndocker run -d -p 8888:8080 searxng/searxng"
     },
     {
       "step": 3,

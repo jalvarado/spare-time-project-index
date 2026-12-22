@@ -1,6 +1,11 @@
 // Opens every page in a browser and checks that it works. Run: npm test
 const { test: base, expect } = require("@playwright/test");
+const fs = require("fs"), os = require("os"), path = require("path");
+const { execFileSync } = require("child_process");
 const { P, PATHS, G } = require("./page-data");
+
+const readAll = dir => Object.fromEntries(fs.readdirSync(dir, { recursive: true }).filter(f => fs.statSync(path.join(dir, f)).isFile()).sort()
+  .map(f => [f, fs.readFileSync(path.join(dir, f), "utf8")]));
 
 // Every test fails on a JavaScript error, console error or missing local file.
 // Other sites (the web fonts) get an empty reply, so an outage there can't fail a test.
@@ -51,7 +56,7 @@ test("search, filter, open a guide and go back", async ({ page }) => {
 test("conventions page", async ({ page }) => {
   await page.goto("/#conventions");
   await expect(page.locator("#conventions h1")).toBeVisible();
-  for (const id of ["clayout", "clevels", "crate", "crules", "cresults", "cmeta", "crunlog", "crunt"])
+  for (const id of ["csetup", "csetupd", "csetups", "csetupc", "clayout", "clevels", "crate", "crules", "cresults", "cmeta", "crunlog", "crunt"])
     await expect(page.locator(`#${id}`), id).not.toBeEmpty();
   await fitsPhone(page);
 });
@@ -64,6 +69,7 @@ for (const p of P) {
     await expect(page.locator("#g-why .why")).toHaveText(g.why);
     await expect(page.locator("#g-goals .goal")).toHaveCount(g.goals.length);
     await expect(page.locator("#g-ms .steps > li")).toHaveCount(g.phases.length);
+    await expect(page.locator("#g-start .setup code")).toContainText(`new-project.js ${p.id} ../${p.id}-project`);
     await expect(page.locator("#g-start .steps > li")).toHaveCount(g.start.length);
     await expect(page.locator("#g-read .rd > li")).toHaveCount(Object.values(g.read).flat().length);
     await expect(page.locator("#g-done .done > li")).toHaveCount(g.done.length);
@@ -74,6 +80,21 @@ for (const p of P) {
     for (const a of await page.locator("#g-spec a[href^='specs/']").all()) {
       const href = await a.getAttribute("href");
       expect((await request.get("/" + href)).status(), href).toBe(200);
+    }
+    // The starter zip must unpack cleanly and hold exactly what tools/new-project.js makes.
+    const [download] = await Promise.all([page.waitForEvent("download"), page.click("#g-start [data-zip]")]);
+    expect(download.suggestedFilename()).toBe(`${p.id}-project.zip`);
+    // Outside the repo, because new-project.js refuses to write inside it.
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), "starter-"));
+    try {
+      const zip = path.join(dir, "starter.zip"), out = path.join(dir, "zip"), made = path.join(dir, "script");
+      await download.saveAs(zip);
+      execFileSync("unzip", ["-q", zip, "-d", out]);
+      execFileSync(process.execPath, [path.join(__dirname, "new-project.js"), p.id, made]);
+      expect(fs.readdirSync(out)).toEqual([`${p.id}-project`]);
+      expect(readAll(path.join(out, `${p.id}-project`))).toEqual(readAll(made));
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
     }
     await fitsPhone(page);
   });
